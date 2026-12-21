@@ -15,12 +15,13 @@ export function lunchPage(data,origin){
  const chosen=menus.map((m,i)=>m.brands[code[i]]).join(' · ')
  const top=w=>match(w,code).leaders.map(i=>esc(models[i])).join(' + ')||'일치 없음'
  const title='짝꿍문구 | 내 점심 짝꿍 AI 찾기'
+ origin+='/lunch.html'
  const description=`버거·치킨·피자 세 번의 선택으로 내 주문과 가장 가까운 AI를 찾아요. 64가지 중 ${counts.flipped}가지 주문은 한 주 사이 1위가 완전히 바뀌었어요.`
  const url='https://www.genrank.com/ko-kr/'
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title>
  <meta name="description" content="${description}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
- <meta name="theme-color" content="#fcf3dc"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${origin}/"><meta property="og:image" content="${origin}/lunch.png">
- ${origin.startsWith('https:')?'<link rel="canonical" href="'+origin+'/">':'<meta name="robots" content="noindex">'}
+ <meta name="theme-color" content="#fcf3dc"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${origin}"><meta property="og:image" content="${new URL('lunch.png',origin)}">
+ ${origin.startsWith('https:')?'<link rel="canonical" href="'+origin+'">':'<meta name="robots" content="noindex">'}
  <link rel="icon" href="flower.svg"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="lunch.css"></head>
  <body><header><nav><a href="./" class="logo">${mascot(2)} 짝꿍문구</a><a href="sticker.html">스티커 퍼즐 ↗</a><a href="#report">분석 노트</a></nav></header>
  <main><div id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>

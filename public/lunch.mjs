@@ -103,7 +103,7 @@ el('reset').onclick=()=>{
 el('replay').onclick=()=>choose(last)
 el('share').onclick=async()=>{
  const order=selected.join('')
- const url=new URL('./',location.href)
+ const url=new URL('lunch.html',location.href)
  url.search=new URLSearchParams({week:today.week,friend:order})
  const message='내 점심 짝꿍은 '+title(match(today,order).leaders)+'! 같은 메뉴를 골랐을까?'
  if(url.protocol==='file:'){el('message').textContent='공개 웹에서 도전장을 보낼 수 있어요.';return}

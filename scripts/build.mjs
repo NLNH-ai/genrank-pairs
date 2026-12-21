@@ -7,6 +7,7 @@ import {page} from './page.mjs'
 import {spotlight,discovery} from '../src/rescue.mjs'
 import {icon,mascot} from './art.mjs'
 import {loadOrders} from './orders.mjs'
+import {makeDeck,cardPage} from './cards.mjs'
 import {lunchPage,snack} from './lunch-page.mjs'
 
 const practice=process.argv.includes('--practice')
@@ -65,10 +66,23 @@ async function build(){
  if(practice)await copyFile(out+'/food-1.html',out+'/index.html')
  else{
    const orders=await loadOrders(packs.food.week,process.env.GENRANK_API_KEY)
-   paths.unshift('')
+   paths.unshift('lunch.html')
    await bundle({entryPoints:['public/lunch.mjs'],outfile:out+'/lunch.js',bundle:true,format:'iife',target:'es2020'})
    await copyFile('public/lunch.css',out+'/lunch.css')
-   await writeFile(out+'/index.html',lunchPage(orders,origin))
+   await writeFile(out+'/lunch.html',lunchPage(orders,origin))
+   await bundle({entryPoints:['public/deck.mjs'],outfile:out+'/deck.js',bundle:true,format:'iife',target:'es2020'})
+   await copyFile('public/cards.css',out+'/cards.css')
+   for(const theme of ['film','play']){
+     const deck=await makeDeck(theme,packs.food.week,process.env.GENRANK_API_KEY)
+     for(const [i,card] of deck.cards.entries()){
+       const name=theme+'-card-'+i
+       const path=i?name+'.html':theme==='film'?'':'games.html'
+       paths.unshift(path)
+       await writeFile(out+'/'+(path||'index.html'),cardPage(deck,origin,i))
+       const graphic=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffce3c"/><rect x="40" y="40" width="1120" height="550" rx="38" stroke="#202923" stroke-width="6" fill="#fffefa"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005644"><text x="100" y="153" font-size="42">짝꿍문구 · 60초 금지어 대결</text><text x="95" y="308" font-size="84">${card.name}</text><text x="100" y="426" fill="#bd301b" font-size="50">${card.terms.map(t=>t.word).join('  ×  ')}</text><text x="100" y="528" font-size="39">세 단어를 빼고 설명할 수 있어요?</text></g><svg x="835" y="70" width="265" height="250">${mascot(theme==='film'?0:4)}</svg></svg>`
+       await sharp(Buffer.from(graphic)).png().toFile(out+'/'+name+'.png')
+     }
+   }
    const poster=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fcf3dc"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005a46"><text x="70" y="110" font-size="44">짝꿍문구 · LUNCH CLUB</text><text x="62" y="234" font-size="76" fill="#b92c1d">내 점심 짝꿍은 어떤 AI일까?</text></g>${[0,1,2].map(i=>snack(i).replace('<svg ',`<svg x="${80+360*i}" y="270" width="295" height="285" `)).join('')}</svg>`
    await sharp(Buffer.from(poster)).png().toFile(out+'/lunch.png')
  }

@@ -1,0 +1,74 @@
+import {readFile,writeFile} from 'node:fs/promises'
+import {createDeck,themes} from '../src/deck.mjs'
+import {categories} from '../src/api.mjs'
+import {mascot} from './art.mjs'
+const slugs={
+ film:['korean-films-all-time-ko','korean-movies-internationally-acclaimed-ko','film-korean-best-general',...[2,3,4,5,6].map(i=>'film-korean-best-general-'+i)],
+ play:['board-games-families-kids-ko','baby-boardgames-best-general','baby-boardgames-best-toddler-boardgames-2','baby-boardgames-best-toddler-boardgames','board-games-offer-value-price-ko','baby-boardgames-transactional-toddler-boardgames','baby-boardgames-best-memory-games','baby-boardgames-best-educational-games']
+}
+export async function makeDeck(theme,week,key){
+ const path='.cache/cards-v2-'+theme+'-'+week+'.json'
+ const saved=await readFile(path,'utf8').then(JSON.parse).catch(()=>null)
+ if(saved?.cards?.length&&saved.week===week)return saved
+ const questions=[]
+ for(const slug of slugs[theme]){
+   const res=await fetch('https://www.genrank.com/api/v2/questions/'+slug+'/results?language=ko&week='+week,{headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(12000)})
+   if(!res.ok)throw Error('금지어 질문 응답 오류 '+res.status)
+   const raw=await res.json()
+   if(raw.question?.slug!==slug||raw.week_start!==week)throw Error('잘못된 질문 주차')
+   questions.push({slug,responses:raw.responses.filter(x=>x.status==='ok'&&x.entities.length&&x.response_text).map(x=>({names:x.entities.map(e=>e.name),body:x.response_text}))})
+ }
+ const cards=createDeck(theme,questions)
+ if(cards.length<4)throw Error('카드에 쓸 근거 부족')
+ const data={theme,week,cards,count:questions.reduce((n,q)=>n+q.responses.length,0)}
+ await writeFile(path,JSON.stringify(data))
+ return data
+}
+const site='https://www.genrank.com/ko-kr/'
+export function cardPage({week,cards,theme,count},origin,active=0){
+ const label=themes[theme].label
+ const root=theme==='film'&&!active
+ const filename=i=>i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'
+ const url=origin+'/'+(root?'':filename(active))
+ const card=cards[active]
+ const title='짝꿍문구 | '+label+' 금지어 카드 · '+card.name
+ const description=card.name+' 설명하기. '+card.terms.map(t=>t.word).join(', ')+' 없이 설명할 수 있나요? 모임에서 휴대폰 한 대로 60초 대결하거나 인쇄하세요.'
+ return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title>
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="${description}">
+ <meta name="theme-color" content="#fff6df"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${url}"><meta property="og:image" content="${origin}/${theme}-card-${active}.png">
+ ${origin.startsWith('https:')?'<link rel="canonical" href="'+url+'">':'<meta name="robots" content="noindex">'}
+ <link rel="icon" href="flower.svg"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="cards.css"></head><body>
+ <header><a class="logo" href="index.html">${mascot(2)}짝꿍문구</a><button id="help">놀이 방법</button><button class="ink" id="paper">A4 인쇄</button></header>
+ <div id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
+ <main><div id="setup"><section class="pitch">
+ <div class="badge">말문이 막히는 60초 · ${label} 편</div>
+ <h1>이 세 단어를 빼고<br><em>설명할 수 있어?</em></h1>
+ <p>모임에서 한 명만 카드를 보고 말해요.<br>친구들은 60초 안에 정답을 맞혀요.</p>
+ <nav><a href="index.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a></nav>
+ <button id="begin" class="start">카드 섞고 시작하기 →</button>
+ <button id="retryMiss" hidden></button><p id="saved"></p>
+ </section>
+ <section class="cardSpace"><div class="card"><div class="label">설명할 말 <small>NO. ${String(active+1).padStart(2,'0')}</small></div>
+ <h2>${card.name}</h2><div class="ban">이 말은 금지!</div>
+ ${card.terms.map(t=>'<div class="word"><b>×</b>'+t.word+'</div>').join('')}
+ <div class="stamp">${mascot(theme==='film'?0:4)}</div></div>
+ <div class="arrows"><a href="${filename((active+cards.length-1)%cards.length)}" aria-label="이전 카드">←</a>${active+1} / ${cards.length}장<a href="${filename((active+1)%cards.length)}" aria-label="다음 카드">→</a></div></section></div>
+ <section id="lab"><small>금지어 실험실 · ${week} 시작 주</small>
+ <h2>AI 답변 ${card.total}개 중 <em id="coverage">${card.covered}개</em>에 걸려요.</h2>
+ <p>${card.base<card.covered?'빈도순으로 고른 '+card.baseline.join(' · ')+'은 '+card.base+'개에만 들어 있어요. 겹치지 않는 답변까지 찾으면 '+card.covered+'개로 늘어요.':'이름이 나온 답변 전체에서 단어를 찾았어요. 같은 답변에 여러 단어가 있어도 한 번만 세요.'}</p>
+ <div id="tokens">${card.terms.map((t,i)=>`<button data-i="${i}" aria-pressed="true">${t.word} · ${t.count}건</button>`).join('')}</div>
+ <div id="marks" aria-hidden="true">${card.hits.map(hit=>'<i class="'+(hit?'hit':'')+'"></i>').join('')}</div>
+ <p id="extra" role="status">금지어를 눌러 빼 보세요. 동그라미 하나가 답변 한 개예요.</p>
+ <form id="practice"><label for="sentence">내 설명은 통과할까?</label><div><input id="sentence" maxlength="160" placeholder="정답을 말하지 않고 설명하기" required><button class="ink">검사</button></div><output id="verdict" role="status"></output></form>
+ <p class="credit"><a href="${site}c/${categories[theme][1]}">출처: GenRank.com · ${label} ↗</a> · ${week} 시작 주</p>
+ <details><summary>이 카드의 질문 원문과 계산 방법</summary>
+ <p>이 주제의 질문 8개에서 이름이 추출된 정상 응답 ${count}개 중 ‘${card.name}’이 목록에 있는 ${card.total}개를 사용했어요. 미리 고른 연관어 사전에서 본문에 실제 등장한 단어로 세 단어 조합을 모두 만들고, 서로 다른 답변에 가장 많이 걸리는 조합을 골랐어요. 동률이면 빈도순으로 먼저 찾은 조합을 써요.</p>
+ <p>답변 전체에서 글자 그대로 찾아요. 다른 대상을 설명한 부분도 포함되므로 사람이 그 말을 쓸 확률이나 난이도를 뜻하지 않아요. 문장 검사는 기기에서만 처리합니다.</p>
+ ${card.sources.map((slug,i)=>'<a href="'+site+'q/'+slug+'">관련 질문 '+(i+1)+' ↗</a>').join(' · ')}</details></section>
+ <section id="round" hidden tabindex="-1"></section>
+ </main>
+ <dialog id="rules"><h2>휴대폰 한 대로 두 팀 대결</h2><p>한 팀에서 설명자 한 명만 화면을 보세요. 정답 자체나 빨간 줄의 세 단어를 말하면 금지어 버튼, 친구가 맞히면 정답 버튼을 눌러요. 모르면 넘겨요.</p><p>각 팀은 60초 동안 같은 수의 서로 다른 카드를 받아요. 정답 하나에 1점, 나머지는 0점이에요. 다 쓴 팀은 일찍 끝납니다. 남은 홀수 한 장은 쉬어요. 두 팀 기록과 놓친 카드 이름만 이 기기에 저장해요.</p><p>인쇄할 때는 A4를 고르고 점선을 따라 자르세요. 화면을 보여주기 어려운 교실에서도 바로 쓸 수 있어요.</p><button class="start" id="close">알겠어요</button></dialog>
+ <footer><a href="demo.mp4">시연 영상</a><a href="sticker.html">스티커 퍼즐</a><a href="lunch.html">점심 뽑기</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
+ <div id="sheet">${cards.map(c=>`<section><b>짝꿍문구 · ${label}</b><h2>${c.name}</h2><p>아래 세 단어를 말하지 마세요</p>${c.terms.map(t=>'<strong>× '+t.word+'</strong>').join('')}<small>출처: GenRank.com · ${week} 시작 주</small></section>`).join('')}</div>
+ <script id="deck" type="application/json">${JSON.stringify({cards,theme,week,active}).replaceAll('<','\\u003c')}</script><script src="deck.js"></script></body></html>`
+}

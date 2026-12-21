@@ -7,7 +7,7 @@ import {match,census} from '../src/lunch.mjs'
 const server=serve('live',0)
 await once(server,'listening')
 const browser=await chromium.launch(process.platform==='win32'?{channel:'chrome'}:{})
-const url='http://127.0.0.1:'+server.address().port+'/'
+const url='http://127.0.0.1:'+server.address().port+'/lunch.html'
 await mkdir('test-results',{recursive:true})
 try{
  for(const width of [390,1366,320,768]){

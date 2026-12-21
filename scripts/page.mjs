@@ -26,7 +26,7 @@ export function page({id,pack,round,origin,traps=0}){
  ${demo||origin.startsWith('http:')?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${origin}/${traps?'sticker.html':href(id,round)}">`}
  </head><body>
  <header><div class="wrap"><a href="index.html" class="logo">${mascot(2)}짝꿍문구</a>
- <div class="tools">${demo?'<span class="practice">연습판</span>':'<a href="index.html">점심 뽑기</a>'}<button id="sound" aria-pressed="false" aria-label="효과음">소리 끔</button><button id="help">게임 방법</button></div></div></header>
+ <div class="tools">${demo?'<span class="practice">연습판</span>':'<a href="lunch.html">점심 뽑기</a>'}<button id="sound" aria-pressed="false" aria-label="효과음">소리 끔</button><button id="help">게임 방법</button></div></div></header>
  <div class="wrap" id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main class="wrap">
  <section class="desk" aria-labelledby="challenge">

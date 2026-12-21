@@ -1,6 +1,24 @@
 # 짝꿍문구
 
-[바로 플레이](https://nlnh-ai.github.io/genrank-pairs/) · [31초 시연 영상](https://nlnh-ai.github.io/genrank-pairs/demo.mp4) · [영상 속 외식 3탄](https://nlnh-ai.github.io/genrank-pairs/food-3.html) · [둘이 대결](https://nlnh-ai.github.io/genrank-pairs/food-1.html?mode=duo)
+[한국 영화 금지어](https://nlnh-ai.github.io/genrank-pairs/) · [보드게임 금지어](https://nlnh-ai.github.io/genrank-pairs/games.html) · [31초 시연 영상](https://nlnh-ai.github.io/genrank-pairs/demo.mp4)
+
+## 세 단어를 빼고 설명할 수 있어?
+
+모임에서 설명자 한 명만 카드를 보세요. 휴대폰 한 대로 두 팀이 60초씩 돌아가며 친구에게 제목을 설명합니다. 맞힌 카드는 1점, 넘기거나 금지어를 말한 카드는 0점입니다. 한 팀이 끝나면 다음 팀이 준비할 때까지 정답을 가립니다. 끝나면 놓친 카드부터 재대결하거나 놓친 카드만 인쇄할 수 있습니다.
+
+<img src="media/card.png" width="275" alt="390픽셀 금지어 실험실과 카드 선택 화면"> <img src="media/round.png" width="275" alt="60초 대결에서 설명자가 보는 휴대폰 화면">
+
+### 가장 자주 쓰는 세 단어가 가장 많은 답변에 걸릴까?
+
+‘헤어질 결심’이 등장한 답변 10개에 박찬욱은 8번, 감독상은 6번, 칸영화제는 2번 등장했습니다. 한 답변에서는 같은 단어를 한 번만 셉니다. 빈도순 세 단어인 박찬욱·감독상·사랑은 9개에 걸립니다. 사랑 대신 칸영화제를 넣으면 10개 모두 걸립니다. 홈페이지에서 단어를 눌러 하나씩 빼 보세요. 원문을 공개하는 대신 답변마다 어떤 단어가 있었는지 세 비트에 기록했습니다.
+
+2026년 12월 20일 시작 주 [한국 영화](https://www.genrank.com/ko-kr/c/content-film-korean)와 [보드게임](https://www.genrank.com/ko-kr/c/products-baby-boardgames) 각 8문항에서 이름이 추출된 정상 답변 48개와 47개를 사용합니다. `src/deck.mjs`에 주제별 연관어 후보를 정의하고, 각 정답이 entity로 등장한 답변에서 실제 나타난 후보만 채택합니다. 정답 자체에 포함되는 단어를 빼고 세 단어의 모든 조합으로 서로 다른 답변 수를 최대화합니다. 다른 대상을 설명하는 대목도 포함할 수 있으며 실제 사람이 쓸 단어의 확률을 추정하지 않습니다.
+
+카드 생성에는 `GET /api/v2/questions/{slug}/results?language=ko&week=YYYY-MM-DD` 16회가 필요합니다. 주제와 주차별로 카드 집계를 재사용합니다. 원문과 연습 문장을 사이트에 전송하지 않습니다. 다음 측정 주를 반영하려면 다시 빌드해 배포해야 합니다. `npm run live` 후 `node tests/cards.mjs`가 화면 네 크기, 60초 만료 시 정답 가림, 두 팀 점수, 재도전과 A4 출력 분량을 확인합니다.
+
+## 다른 놀이
+
+[점심 뽑기](https://nlnh-ai.github.io/genrank-pairs/lunch.html) · [스티커 대결](https://nlnh-ai.github.io/genrank-pairs/sticker.html)
 
 ## 내 점심 짝꿍은 어떤 AI일까?
 
