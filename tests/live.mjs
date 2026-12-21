@@ -33,6 +33,9 @@ for(const [id,[,slug]] of Object.entries(categories)){
   assert.equal(data.week,raw.window.to_week)
   assert.equal(data.source,'https://www.genrank.com/ko-kr/c/'+slug)
   const {board:b}=data
+  for(const [i,entity] of b.entities.entries()){
+    assert.equal(entity.answers,raw.nodes.find(n=>n.slug===entity.slug&&n.name===b.names[i]).answers)
+  }
   for(let a=0;a<6;a++){
    for(let j=a+1;j<6;j++){
     const pair=[a,j].map(i=>raw.nodes.find(n=>n.slug===b.entities[i].slug&&n.name===b.names[i]).id)
@@ -68,6 +71,20 @@ try{
    assert.equal(await page.innerText('#total b'),ceiling+'점')
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await sharp(await page.screenshot({fullPage:true})).resize(Math.min(width,1050)).toFile('test-results/home'+width+'.png')
+   if(await page.isVisible('#daily')){
+    await page.click('#daily')
+    assert.ok(await page.isVisible('#letter'))
+    if(await page.locator('#choices button').count())await page.locator('#choices button').first().click()
+    assert.match(await page.innerText('#answer'),/%/)
+    const previous=await page.innerText('#answer')
+    await page.reload()
+    await page.click('#daily')
+    assert.equal(await page.innerText('#answer'),previous)
+    assert.equal(await page.locator('#choices button').count(),0)
+    assert.ok(await page.evaluate(()=>document.querySelector('#letter').scrollWidth<=document.querySelector('#letter').clientWidth))
+    if(width===360)await page.screenshot({path:'test-results/letter.png'})
+    await page.click('#seal')
+   }
    for(const i of [a,b])await page.locator('.card').nth(i).click()
    assert.equal(await page.innerText('#total b'),(ceiling+gain)+'점')
    assert.match(await page.innerText('#receiptTitle'),/성공/)

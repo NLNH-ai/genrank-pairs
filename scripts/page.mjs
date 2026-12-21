@@ -1,12 +1,15 @@
 import {categories} from '../src/api.mjs'
 import {mascot} from './art.mjs'
 import {discovery} from '../src/rescue.mjs'
+import {letter} from '../src/letters.mjs'
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export function page({id,pack,round,origin,traps=0}){
  const [topic,slug]=categories[id], board=pack.boards[round]
  const demo=pack.week==='practice'
  const source='https://www.genrank.com/ko-kr/c/'+slug
  const {locked,gain,best}=discovery(board)
+ const story=letter(board,locked.pair)
+ const bars=story?story.pair.map((i,k)=>`<div><a target="_blank" rel="noopener" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(board.entities[i].slug)}">${escape(board.names[i])}</a><span>${story.both} / ${story.totals[k]}건</span><strong>${story.percent[k]}%</strong></div><meter value="${story.percent[k]}" max="100" aria-label="${escape(board.names[i])} 답변 중 함께 나온 비율"></meter>`).join(''):''
  const title=traps?`짝꿍문구 | 가장 센 짝이 ${gain}점 손해? 한 수 뒤집기`:`짝꿍문구 · ${topic} ${round+1}탄 | AI가 함께 말한 짝을 찾아요`
  const count=pack.boards.length
  const date=demo?'연습용 가상 데이터':pack.from+' ~ '+pack.week+' 시작 주'
@@ -16,7 +19,8 @@ export function page({id,pack,round,origin,traps=0}){
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>${title}</title><meta name="description" content="${escape(board.names.join(', '))}. 스티커 여섯 장을 세 쌍으로 묶어 최고 점수에 도전하세요.">
  <link rel="icon" href="flower.svg"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="style.css">
- <meta property="og:title" content="${title}"><meta property="og:description" content="같은 AI 답변에서 자주 만난 두 이름을 찾아 15가지 조합 중 1등에 도전하세요.">
+ <meta property="og:title" content="${title}"><meta property="og:description" content="${traps?'같은 두 이름의 동반 등장 비율은 왜 다를까요? AI 짝사랑 퀴즈와 한 수 뒤집기에 도전하세요.':'같은 AI 답변에서 자주 만난 두 이름을 찾아 15가지 조합 중 1등에 도전하세요.'}">
+ <meta property="og:type" content="website"><meta property="og:url" content="${origin}/${traps?'':href(id,round)}">
  <meta property="og:image" content="${origin}/share-${id}.png">
  <meta name="theme-color" content="#fff8df">
  ${demo||origin.startsWith('http:')?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${origin}/${traps?'':href(id,round)}">`}
@@ -26,6 +30,7 @@ export function page({id,pack,round,origin,traps=0}){
  <div class="wrap" id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main class="wrap">
  <section class="desk" aria-labelledby="challenge">
+ ${traps?'<button id="daily">✉ 오늘의 짝사랑 퀴즈 · 매일 한 통</button>':''}
  <div class="headline"><h1 id="challenge">${traps?'가장 센 짝이 '+gain+'점 손해?':'AI가 같이 말한 짝은?'}</h1>
  <p id="intro">${traps?`AI 답변에 가장 자주 함께 나온 ${locked.pair.map(i=>escape(board.names[i])).join('·')}(${locked.value}건).<br>이 짝을 고정하면 3가지 중 최고 <mark>${locked.pairs.map(([a,b])=>board.weights[a][b]).join(' + ')} = ${locked.ceiling}점</mark>, 전체 15가지 중 최고 <mark>${best}점</mark>!`:'같은 AI 답변에 자주 나온 두 이름을 눌러 세 쌍을 완성하세요.'}</p>
  ${demo?'':`<a class="source" target="_blank" rel="noopener" href="${source}">출처: GenRank.com ↗ · ${date} · 4주</a>`}</div>
@@ -33,7 +38,7 @@ export function page({id,pack,round,origin,traps=0}){
  <button id="duo" aria-pressed="false">둘이 대결</button><span id="turn">15가지 조합 중 1위에 도전!</span></div>
  <nav aria-label="문제 주제">${Object.keys(categories).map(c=>`<a ${c===id?'aria-current="page"':''} href="${href(c,0)}">${categories[c][0]}</a>`).join('')}<span>${round+1} / ${count}판</span></nav>
  <div class="album">
- <div class="board">${board.names.map((name,i)=>`<button type="button" class="card" aria-pressed="false" aria-label="${escape(name)}"><span class="sticker">${mascot(i)}<strong class="${name.length>10?'long':''}">${escape(name)}</strong></span><small></small></button>`).join('')}</div>
+ <div class="board">${board.names.map((name,i)=>`<button type="button" class="card" aria-pressed="false" aria-label="${escape(name)}"><span class="sticker">${mascot(i)}<strong class="${name.length>10?'long':''}">${escape(name).replace(/마라탕$/,'<wbr>마라탕')}</strong></span><small></small></button>`).join('')}</div>
  <div class="controls"><span id="hint" role="status">${traps?'서로 다른 색의 두 장을 바꿔 보세요':'첫 번째 짝을 골라 주세요'}</span><button id="reset" disabled>↺ 다시 고르기</button></div>
  </div>
  <div class="stamps" aria-label="이번 주 문제 선택"><span>${demo?'연습':'이번 주'} 도장</span>
@@ -55,7 +60,11 @@ export function page({id,pack,round,origin,traps=0}){
  <ol id="pairs"></ol>
  <div id="total"></div>
  <p id="insight" hidden></p>
- ${traps?`<section id="finding"><b>이번 주 외식 ${count}판 중 ${traps}판</b><p>가장 센 짝 하나를 지키면 전체 최고점을 놓쳐요. 나머지 두 쌍에 어떤 이름이 남는지 살펴보세요.</p><a href="food-1.html">첫 판부터 직접 확인하기 ↗</a></section>`:''}
+ ${story?`<section id="finding" ${traps?'':'hidden'}><b>AI 답변 속 짝사랑</b><p>각 이름이 나온 답변 중 상대도 함께 나온 비율</p>${bars}
+ <p>${story.pair.map((i,k)=>escape(board.names[i])+'만 나온 답변 '+(story.totals[k]-story.both)+'건').join(', ')}. 두 이름만 비교한 결과예요.</p>
+ <small>공통 답변 ${story.both}건${story.info?' · 질문 '+story.info.questions+'개 · 채널 '+story.info.surfaces+'개':''}</small>
+ <a href="${source}" target="_blank" rel="noopener">출처: GenRank.com ↗</a></section>`:''}
+ ${traps?`<p id="sample">고른 외식 ${count}판 중 ${traps}판에서 가장 센 짝을 지키면 최고점을 놓쳐요. <a href="food-1.html">1탄 확인 ›</a></p>`:''}
  <button class="main" id="check" disabled>점수 확인하기</button>
  <div id="after" hidden>
  <button id="again" hidden>↺ 같은 문제 다시 풀기</button>
@@ -72,6 +81,14 @@ export function page({id,pack,round,origin,traps=0}){
  ${origin.startsWith('https:')?'<a href="demo.mp4" target="_blank" rel="noopener">시연 영상 31초 ↗</a><a href="https://github.com/NLNH-ai/genrank-pairs" target="_blank" rel="noopener">GitHub ↗</a>':''}
  <a href="${source}" target="_blank" rel="noopener">출처: GenRank.com ↗</a></footer>
  </main>
+ ${traps?`<dialog id="letter" aria-labelledby="question"><button id="seal" aria-label="편지 닫기">×</button>
+ <div class="postage">짝꿍문구 우체국 · <span id="postDate"></span></div>
+ <h2 id="question">누가 더 자주 상대와 함께 나올까요?</h2>
+ <p>각 이름이 나온 AI 답변 중 상대도 함께 나온 비율이 더 높은 쪽을 고르세요.</p>
+ <div id="choices"></div><div role="status" id="answer"></div>
+ <small id="history"></small><p>매일 한국 시간 자정에 다음 문제가 열립니다. 기록은 이 브라우저에만 저장해요.</p>
+ <a href="${source}" target="_blank" rel="noopener">출처: GenRank.com · ${date} ↗</a>
+ </dialog>`:''}
  <dialog id="pass" aria-labelledby="handover"><div class="handover-art">${mascot(1)}${mascot(0)}</div>
  <h2 id="handover">두 번째 차례예요</h2>
  <p>첫 번째 조합을 가렸어요. 휴대폰을 친구에게 건네고, 같은 여섯 장을 새로 맞춰 보세요.</p>

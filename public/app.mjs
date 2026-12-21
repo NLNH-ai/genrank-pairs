@@ -1,5 +1,6 @@
 import {score,solve,pick,bestExchange,lockPair} from '../src/game.mjs'
 import {opening,exchange as swapCards,readChallenge} from '../src/rescue.mjs'
+import {dailyLetter,recordVote,koreaDay} from '../src/letters.mjs'
 const byId=id=>document.getElementById(id)
 const {board,topic,week,round,id,date,traps}=JSON.parse(byId('data').textContent)
 const cards=[...document.querySelectorAll('.card')]
@@ -18,7 +19,12 @@ let pinned=false
 function modeTitle(){
  byId('rescue').hidden=!mission
  byId('rescue').setAttribute('aria-pressed',rescue)
- if(byId('finding'))byId('finding').hidden=!rescue||!!result
+ if(byId('finding')){
+   byId('finding').hidden=!rescue&&!result
+   if(result)byId('after').after(byId('finding'))
+   else byId('insight').after(byId('finding'))
+ }
+ if(byId('sample'))byId('sample').hidden=!rescue||!!result
  if(!mission)return
  byId('challenge').textContent=rescue?(shared?'친구의 한 수 도전장':heading):'AI가 같이 말한 짝은?'
  if(rescue&&!shared)byId('intro').replaceChildren(...intro.cloneNode(true).childNodes)
@@ -306,6 +312,44 @@ byId('save').onclick=async()=>{
  a.href=image.toDataURL('image/png');a.download='짝꿍문구-'+id+'-'+(round+1)+'.png';a.click()
 }
 byId('help').onclick=()=>byId('guide').showModal()
+function dailyPost(){
+ const key='jjakkung-post-v1'
+ const day=koreaDay(Date.now())
+ const mail=dailyLetter(board,day,strongest.pair)
+ if(!mail){byId('daily').hidden=true;return}
+ let record,local=true
+ try{record=JSON.parse(localStorage.getItem(key))}catch{local=false}
+ const refresh=()=>{
+   const done=record?.day===day
+   byId('daily').textContent=done?'✉ 오늘의 편지 · '+record.streak+'일 연속 참여':'✉ 오늘의 짝사랑 퀴즈 · 매일 한 통'
+   byId('postDate').textContent=new Date(day*86400000).toISOString().slice(0,10)
+   byId('choices').replaceChildren()
+   byId('answer').replaceChildren()
+   byId('history').textContent=!local?'저장할 수 없어 이번 화면에서만 보여 드려요.':record?'누적 '+record.played+'일 · 정답 '+record.wins+'회 · '+record.streak+'일 연속 참여':'첫 편지를 열어 연속 기록에 도전하세요.'
+   if(done){
+     byId('answer').append(line('strong',record.correct?'정답!':'아쉬워요. 두 비율을 비교해 보세요.'))
+     byId('answer').append(line('p',record.explanation))
+     return
+   }
+   mail.pair.forEach((i,k)=>{
+     const vote=line('button',board.names[i])
+     vote.onclick=()=>{
+       if(day!==koreaDay(Date.now())){dailyPost();return}
+       record=recordVote(record,day,k,mail.percent[k]>mail.percent[1-k])
+       record.explanation=mail.pair.map((j,n)=>board.names[j]+' '+mail.both+'/'+mail.totals[n]+'건 ('+mail.percent[n]+'%)').join(' · ')+' — 공통 답변 수는 같아도 각 이름이 등장한 전체 답변 수가 달라요.'
+       try{localStorage.setItem(key,JSON.stringify(record))}catch{local=false}
+       refresh()
+     }
+     byId('choices').append(vote)
+   })
+ }
+ refresh()
+}
+if(byId('daily')){
+ dailyPost()
+ byId('daily').onclick=()=>{dailyPost();byId('letter').showModal()}
+ byId('seal').onclick=()=>byId('letter').close()
+}
 async function checkMeasurement(){
  const panel=byId('health'),retry=byId('retry')
  const show=message=>{

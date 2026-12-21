@@ -17,7 +17,7 @@ try{
  await offline.locator('.card').first().click()
  assert.equal(await offline.locator('.picked').count(),1)
  await offline.close()
- const probe=await browser.newPage()
+ const probe=await browser.newPage({viewport:{width:360,height:780}})
  probe.setDefaultTimeout(5000)
  let response='empty'
  await probe.route('**/measurement.txt',async route=>{
@@ -30,6 +30,7 @@ try{
  response='fail'
  await probe.click('#retry')
  await probe.getByText(/불러오지 못했어요/).waitFor()
+ await probe.screenshot({path:'test-results/connection.png'})
  response='slow'
  await probe.click('#retry')
  await probe.getByText(/늦어져요/).waitFor()
