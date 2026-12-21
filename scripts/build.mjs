@@ -23,6 +23,10 @@ async function build(){
  }
  await mkdir(out,{recursive:true})
  await copyFile('public/style.css',out+'/style.css')
+ if(!practice&&!local){
+   await copyFile('media/demo.mp4',out+'/demo.mp4')
+   await writeFile(out+'/.nojekyll','')
+ }
  await bundle({entryPoints:['public/app.mjs'],outfile:out+'/game.js',bundle:true,format:'iife',target:'es2020'})
  const font='node_modules/@fontsource/black-han-sans'
  await mkdir(out+'/type',{recursive:true})

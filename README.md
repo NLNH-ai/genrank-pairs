@@ -1,6 +1,12 @@
 # 짝꿍문구
 
+[바로 플레이](https://nlnh-ai.github.io/genrank-pairs/) · [31초 시연 영상](https://nlnh-ai.github.io/genrank-pairs/demo.mp4) · [영상 속 외식 3탄](https://nlnh-ai.github.io/genrank-pairs/food-3.html) · [둘이 대결](https://nlnh-ai.github.io/genrank-pairs/food-1.html?mode=duo)
+
 두 이름이 같은 AI 답변에 얼마나 자주 나올까요? 외식 브랜드, 한국 영화, 보드게임 중 한 주제를 골라 스티커 여섯 장을 세 쌍으로 묶습니다. 짝을 다시 누르면 풀립니다. 내 조합과 최고 조합을 영수증으로 번갈아 보고 친구에게 문제를 보낼 수 있습니다.
+
+![외식 브랜드 퍼즐 플레이 화면](media/preview.png)
+
+점심을 기다리는 두 사람이 휴대폰 한 대로 겨루는 퍼즐입니다. GenRank.com API에서 집계한 공동 언급을 점수로 씁니다. 첫 번째 사람은 세 쌍을 골라 화면을 가리고 두 번째 사람에게 건넵니다. 승부가 나면 서로의 영수증을 열어 어떤 선택이 점수 차를 만들었는지 확인하세요.
 
 ## 바로 실행
 

@@ -63,6 +63,7 @@ export function page({id,pack,round,origin}){
  <div class="barcode"></div>
  </div></aside>
  <footer><div>${demo?'<strong>연습판 · 가상 데이터</strong> 실제 AI 측정값과 달라요.':`<strong>측정 기간</strong> ${date} · 4주`}</div>
+ ${origin.startsWith('https:')?'<a href="demo.mp4" target="_blank" rel="noopener">시연 영상 31초 ↗</a><a href="https://github.com/NLNH-ai/genrank-pairs" target="_blank" rel="noopener">GitHub ↗</a>':''}
  <a href="${source}" target="_blank" rel="noopener">출처: GenRank.com ↗</a></footer>
  </main>
  <dialog id="pass" aria-labelledby="handover"><div class="handover-art">${mascot(1)}${mascot(0)}</div>
