@@ -98,6 +98,36 @@
     return Math.floor((now + 9 * 36e5) / 864e5);
   }
 
+  // public/health.mjs
+  function monitor(byId2, date2, week2) {
+    async function checkMeasurement() {
+      const panel = byId2("health"), retry = byId2("retry");
+      const show = (message) => {
+        panel.hidden = !message;
+        panel.querySelector("span").textContent = message ? message + " \xB7 " + date2 + " \uBB38\uC81C\uB85C \uACC4\uC18D\uD560 \uC218 \uC788\uC5B4\uC694." : "";
+      };
+      retry.disabled = true;
+      const controller = new AbortController();
+      const slow = setTimeout(() => show("\uCE21\uC815 \uC815\uBCF4 \uD655\uC778\uC774 \uB2A6\uC5B4\uC838\uC694"), 1500);
+      const timeout = setTimeout(() => controller.abort(), 6500);
+      try {
+        const response = await fetch("measurement.txt", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw Error();
+        const info = await response.json();
+        const reason = { ok: "", empty: "GenRank \uC0C8 \uCE21\uC815 \uACB0\uACFC\uAC00 \uC5C6\uC5B4\uC694", slow: "GenRank \uC751\uB2F5\uC774 \uB2A6\uC5B4 \uC774\uC804 \uD310\uC744 \uC5F4\uC5C8\uC5B4\uC694", failed: "GenRank \uAC31\uC2E0\uC5D0 \uC2E4\uD328\uD588\uC5B4\uC694" };
+        show(!info?.count || !info.week ? "\uCE21\uC815 \uC815\uBCF4\uAC00 \uBE44\uC5B4 \uC788\uC5B4\uC694" : info.week !== week2 ? "\uB2E4\uB978 \uC8FC\uC758 \uBB38\uC81C\uC608\uC694. \uC0C8\uB85C\uACE0\uCE68\uD574 \uC8FC\uC138\uC694" : reason[info.status] ?? "\uCE21\uC815 \uC0C1\uD0DC\uB97C \uC54C \uC218 \uC5C6\uC5B4\uC694");
+      } catch {
+        show("\uCE21\uC815 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694");
+      } finally {
+        clearTimeout(slow);
+        clearTimeout(timeout);
+        retry.disabled = false;
+      }
+    }
+    byId2("retry").onclick = checkMeasurement;
+    if (location.protocol !== "file:") checkMeasurement();
+  }
+
   // public/app.mjs
   var byId = (id2) => document.getElementById(id2);
   var { board, topic, week, round, id, date, traps } = JSON.parse(byId("data").textContent);
@@ -488,32 +518,7 @@
     };
     byId("seal").onclick = () => byId("letter").close();
   }
-  async function checkMeasurement() {
-    const panel = byId("health"), retry = byId("retry");
-    const show = (message) => {
-      panel.hidden = !message;
-      panel.querySelector("span").textContent = message ? message + " \xB7 " + date + " \uBB38\uC81C\uB85C \uACC4\uC18D\uD560 \uC218 \uC788\uC5B4\uC694." : "";
-    };
-    retry.disabled = true;
-    const controller = new AbortController();
-    const slow = setTimeout(() => show("\uCE21\uC815 \uC815\uBCF4 \uD655\uC778\uC774 \uB2A6\uC5B4\uC838\uC694"), 1500);
-    const timeout = setTimeout(() => controller.abort(), 6500);
-    try {
-      const response = await fetch("measurement.txt", { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw Error();
-      const info = await response.json();
-      const reason = { ok: "", empty: "GenRank \uC0C8 \uCE21\uC815 \uACB0\uACFC\uAC00 \uC5C6\uC5B4\uC694", slow: "GenRank \uC751\uB2F5\uC774 \uB2A6\uC5B4 \uC774\uC804 \uD310\uC744 \uC5F4\uC5C8\uC5B4\uC694", failed: "GenRank \uAC31\uC2E0\uC5D0 \uC2E4\uD328\uD588\uC5B4\uC694" };
-      show(!info?.count || !info.week ? "\uCE21\uC815 \uC815\uBCF4\uAC00 \uBE44\uC5B4 \uC788\uC5B4\uC694" : info.week !== week ? "\uB2E4\uB978 \uC8FC\uC758 \uBB38\uC81C\uC608\uC694. \uC0C8\uB85C\uACE0\uCE68\uD574 \uC8FC\uC138\uC694" : reason[info.status] ?? "\uCE21\uC815 \uC0C1\uD0DC\uB97C \uC54C \uC218 \uC5C6\uC5B4\uC694");
-    } catch {
-      show("\uCE21\uC815 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694");
-    } finally {
-      clearTimeout(slow);
-      clearTimeout(timeout);
-      retry.disabled = false;
-    }
-  }
-  byId("retry").onclick = checkMeasurement;
-  if (location.protocol !== "file:") checkMeasurement();
+  monitor(byId, date, week);
   byId("close").onclick = () => byId("guide").close();
   byId("sound").onclick = async () => {
     if (audio) {
