@@ -1,0 +1,35 @@
+import {makeBoards} from './game.mjs'
+export const categories = {
+  food:['외식 브랜드','services-restaurant-brands'],
+  film:['한국 영화','content-film-korean'],
+  play:['보드게임','products-baby-boardgames']
+}
+export async function fetchPacks(key, cache={}, request=fetch) {
+  if (!key?.startsWith('grk_')) throw Error('GENRANK_API_KEY가 필요합니다. 연습판은 npm run dev로 실행하세요.')
+  async function api(path) {
+    let response
+    try {
+      response=await request('https://www.genrank.com/api/v2/'+path,{
+        headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(12000),redirect:'error'
+      })
+    }catch{throw Error('API 연결 지연 또는 네트워크 오류')}
+    if(!response.ok) throw Error('GenRank API 오류 '+response.status)
+    try{return await response.json()}catch{throw Error('응답을 읽을 수 없습니다')}
+  }
+  const {runs}=await api('runs?language=ko')
+  const week=runs?.filter(r=>r.status==='completed'&&/^\d{4}-\d\d-\d\d$/.test(r.week_start))
+    .map(r=>r.week_start).sort().at(-1)
+  if(!week) throw Error('측정 완료된 주가 없습니다')
+  const packs={}
+  for (const [id,[,slug]] of Object.entries(categories)) {
+    if (cache[id]?.week===week && cache[id].boards?.length) {
+      packs[id]=cache[id]
+      continue
+    }
+    const graph=await api('categories/'+slug+'/graph?language=ko&nodes=24&min_answers=1&domains=1')
+    if(graph.category?.key!==slug || !/^\d{4}-\d\d-\d\d$/.test(graph.window?.from_week))
+      throw Error('카테고리 또는 시작일 오류')
+    packs[id]={week,from:graph.window.from_week,boards:makeBoards(graph,week)}
+  }
+  return packs
+}
