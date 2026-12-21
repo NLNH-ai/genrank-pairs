@@ -18,7 +18,7 @@ function diary(mark=false){
  $('dailyLink').textContent='오늘의 카드 · '+cards[index].name+' ↗'
  $('streak').textContent=progress.streak+'일 연속'
  $('dates').replaceChildren(...progress.week.map((checked,i)=>{
-   const date=new Date((day-6+i)*86400000).toISOString().slice(5)
+   const date=new Date((day-6+i)*86400000).toISOString().slice(5,10)
    const d=document.createElement('span')
    d.textContent=checked?'✓':date.slice(-2)
    d.classList.toggle('stamped',checked)
