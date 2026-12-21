@@ -20,13 +20,13 @@ export function page({id,pack,round,origin,traps=0}){
  <title>${title}</title><meta name="description" content="${escape(board.names.join(', '))}. 스티커 여섯 장을 세 쌍으로 묶어 최고 점수에 도전하세요.">
  <link rel="icon" href="flower.svg"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="style.css">
  <meta property="og:title" content="${title}"><meta property="og:description" content="${traps?'같은 두 이름의 동반 등장 비율은 왜 다를까요? AI 짝사랑 퀴즈와 한 수 뒤집기에 도전하세요.':'같은 AI 답변에서 자주 만난 두 이름을 찾아 15가지 조합 중 1등에 도전하세요.'}">
- <meta property="og:type" content="website"><meta property="og:url" content="${origin}/${traps?'':href(id,round)}">
+ <meta property="og:type" content="website"><meta property="og:url" content="${origin}/${traps?'sticker.html':href(id,round)}">
  <meta property="og:image" content="${origin}/share-${id}.png">
  <meta name="theme-color" content="#fff8df">
- ${demo||origin.startsWith('http:')?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${origin}/${traps?'':href(id,round)}">`}
+ ${demo||origin.startsWith('http:')?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${origin}/${traps?'sticker.html':href(id,round)}">`}
  </head><body>
  <header><div class="wrap"><a href="index.html" class="logo">${mascot(2)}짝꿍문구</a>
- <div class="tools">${demo?'<span class="practice">연습판</span>':''}<button id="sound" aria-pressed="false" aria-label="효과음">소리 끔</button><button id="help">게임 방법</button></div></div></header>
+ <div class="tools">${demo?'<span class="practice">연습판</span>':'<a href="index.html">점심 뽑기</a>'}<button id="sound" aria-pressed="false" aria-label="효과음">소리 끔</button><button id="help">게임 방법</button></div></div></header>
  <div class="wrap" id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main class="wrap">
  <section class="desk" aria-labelledby="challenge">
@@ -78,7 +78,7 @@ export function page({id,pack,round,origin,traps=0}){
  <div class="barcode"></div>
  </div></aside>
  <footer><div>${demo?'<strong>연습판 · 가상 데이터</strong> 실제 AI 측정값과 달라요.':`<strong>측정 기간</strong> ${date} · 4주`}</div>
- ${origin.startsWith('https:')?'<a href="demo.mp4" target="_blank" rel="noopener">시연 영상 31초 ↗</a><a href="https://github.com/NLNH-ai/genrank-pairs" target="_blank" rel="noopener">GitHub ↗</a>':''}
+ ${origin.startsWith('https:')?'<a href="demo.mp4" target="_blank" rel="noopener">시연 영상 ↗</a><a href="https://github.com/NLNH-ai/genrank-pairs" target="_blank" rel="noopener">GitHub ↗</a>':''}
  <a href="${source}" target="_blank" rel="noopener">출처: GenRank.com ↗</a></footer>
  </main>
  ${traps?`<dialog id="letter" aria-labelledby="question"><button id="seal" aria-label="편지 닫기">×</button>

@@ -62,7 +62,7 @@ try{
  page.on('pageerror',err=>errors.push(err.message))
  for(const width of [360,1366]){
   await page.setViewportSize({width,height:850})
-  await page.goto(pathToFileURL('live/index.html').href)
+  await page.goto(pathToFileURL('live/sticker.html').href)
   await page.evaluate(()=>document.fonts.ready)
   const data=JSON.parse(await page.textContent('#data'))
   if(data.traps){

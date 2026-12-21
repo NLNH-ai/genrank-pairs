@@ -2,7 +2,21 @@
 
 [바로 플레이](https://nlnh-ai.github.io/genrank-pairs/) · [31초 시연 영상](https://nlnh-ai.github.io/genrank-pairs/demo.mp4) · [영상 속 외식 3탄](https://nlnh-ai.github.io/genrank-pairs/food-3.html) · [둘이 대결](https://nlnh-ai.github.io/genrank-pairs/food-1.html?mode=duo)
 
-두 이름이 같은 AI 답변에 얼마나 자주 나올까요? 외식 브랜드, 한국 영화, 보드게임 중 한 주제를 골라 스티커 여섯 장을 세 쌍으로 묶습니다. 짝을 다시 누르면 풀립니다. 내 조합과 최고 조합을 영수증으로 번갈아 보고 친구에게 문제를 보낼 수 있습니다.
+## 내 점심 짝꿍은 어떤 AI일까?
+
+버거킹, bhc, 파파존스를 눌러 보세요. 12월 13일 시작 주에는 Naver AI Briefing이던 1위가 20일에는 Gemini 3.5 Flash-Lite로 바뀝니다. 노란 교환 버튼으로 이번 주에 메뉴 하나를 바꿨을 때도 확인해 보세요. 친구에게 보낸 식권은 친구가 고른 뒤 두 사람의 주문과 짝꿍을 비교합니다. 선택한 세 자리 메뉴 번호와 측정 주만 링크에 들어갑니다.
+
+<img src="media/order.png" width="280" alt="390픽셀 주문표에서 메뉴 3개 선택"> <img src="media/result.png" width="280" alt="한 메뉴를 바꾸는 교환 실험과 결과 식권">
+
+### 주문 64가지와 교환 288가지
+
+2026년 11월 29일부터 12월 20일까지 4주간 [버거](https://www.genrank.com/ko-kr/q/restaurant-brands-best-general-3), [치킨](https://www.genrank.com/ko-kr/q/restaurant-brands-best-general), [피자](https://www.genrank.com/ko-kr/q/restaurant-brands-best-general-2) 세 질문 모두에 정상 답변과 이름 추출 결과가 있는 공통 채널 5곳을 비교했습니다. 공개된 GenRank.com 질문별 rank로 메뉴마다 네 후보의 상대 순서를 구합니다. 먼저 등장한 후보에 4점, 자기보다 앞선 후보 하나당 1점씩 빼고 미언급은 0점으로 둡니다. 같은 순번은 동점입니다.
+
+12월 13일과 20일 시작 주를 비교하면 64개 주문 중 14개는 선두 집합이 같고, 22개는 일부만 겹치며, **28개는 선두가 완전히 교체**됩니다. 20일 주에서 나머지 두 메뉴를 고정하고 하나만 교환하면 16 × 6가지 중 피자 33회, 버거 28회, 치킨 20회에 선두가 완전히 교체됩니다. 공동 1위 중 한 곳이라도 남으면 완전 교체에서 제외했습니다. 고정 후보에 한정한 결과입니다. 주별 집계 방식도 4.3, 7.0, 7.1, 7.2로 달라졌으므로 변화의 원인을 서비스 자체에 돌릴 수 없습니다.
+
+### 스티커 퍼즐
+
+외식 브랜드, 한국 영화, 보드게임 중 한 주제를 골라 스티커 여섯 장을 세 쌍으로 묶습니다. 내 조합과 최고 조합을 영수증으로 번갈아 보고 친구에게 문제를 보낼 수 있습니다.
 
 ## 왜 맘스터치 없는 버거킹은 한 번뿐일까?
 
@@ -12,7 +26,7 @@ GenRank.com 외식 브랜드 그래프에서 두 이름이 함께 나온 답변�
 
 ## 25점을 먼저 챙기면 왜 8점을 잃을까?
 
-[한 수 뒤집기](https://nlnh-ai.github.io/genrank-pairs/)에서 버거킹과 굽네치킨을 한 번씩 눌러 보세요. GenRank.com의 2026년 11월 29일 시작 주부터 12월 20일 시작 주까지 한국어 AI 답변을 분석했습니다.
+[한 수 뒤집기](https://nlnh-ai.github.io/genrank-pairs/sticker.html)에서 버거킹과 굽네치킨을 한 번씩 눌러 보세요. GenRank.com의 2026년 11월 29일 시작 주부터 12월 20일 시작 주까지 한국어 AI 답변을 분석했습니다.
 
 | 선택 | 맘스터치의 짝 | 맥도날드의 짝 | 라화쿵푸의 짝 | 합계 |
 |---|---|---|---|---|
@@ -65,7 +79,9 @@ npm start
 * `GET /api/v2/runs?language=ko`로 측정이 끝난 최근 주를 확인합니다.
 * `GET /api/v2/categories/{key}/graph?language=ko&nodes=24&min_answers=1&domains=1`로 4주간의 공동 언급 횟수를 받습니다. 키는 `services-restaurant-brands`, `content-film-korean`, `products-baby-boardgames`입니다.
 * 매 빌드에서 측정 주를 확인합니다. 같은 주의 문제는 로컬 `.cache/packs.json`에서 재사용합니다. 자동 갱신에는 주기적인 빌드와 재배포가 필요합니다.
-* 전체 API 응답은 배포하지 않습니다. 각 판에 쓰이는 여섯 이름과 열다섯 쌍의 공동 언급 수만 보냅니다. 수치는 판매량이나 품질을 의미하지 않습니다.
+* `GET /api/v2/questions/{slug}/results?language=ko&week=YYYY-MM-DD`에서 질문 3개 × 4주를 가져옵니다. 질문과 주차별로 압축한 결과를 로컬에 보관하므로 최초 12회, 다음 주에는 추가 3회가 필요합니다. 질문 결과가 불완전해 비교할 수 없으면 공개 빌드를 중단합니다. 기존 공개 사이트는 유지됩니다.
+* 답변 원문과 키는 배포하지 않습니다. 주문표에는 네 후보의 상대 순위, 질문, 측정 주, 집계 버전과 채널명을 사용합니다. 스티커에는 여섯 이름의 집계와 짝별 공동 언급 근거를 사용합니다.
+* `npm run live` 후 `node tests/orders.mjs`로 320·390·768·1366픽셀 주문, 메뉴 교환, 4주 보기, 친구 비교와 지난 주문을 검증합니다. 연습판은 가상 데이터 스티커 게임만 제공합니다.
 
 ## 채점과 도전장
 

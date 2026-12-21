@@ -16,7 +16,7 @@ const frames=[]
 await mkdir('showcase',{recursive:true})
 try {
  const page=await browser.newPage({viewport:{width:1200,height:790},reducedMotion:'reduce'})
- await page.goto(base)
+ await page.goto(practice?base:base+'/sticker.html')
  if(!practice&&await page.locator('.stamps a').count()>=3)await page.click('.stamps a[href="food-3.html"]')
  await page.evaluate(()=>document.fonts.ready)
  const data=JSON.parse(await page.locator('#data').textContent())
@@ -52,34 +52,40 @@ try {
     .composite([{input:img,top:0,left},{input:overlay}]).png().toFile('showcase/f'+index+'.png')
    frames.push(seconds)
  }
- await frame(trap?'가장 강한 짝을 고르면 오히려 질까요?':'이 여섯 장으로 '+best+'점, 만들 수 있나요?',2.2)
- await frame(practice?'연습판 · 가상 데이터로 플레이합니다':'GenRank.com API가 집계한 4주간의 AI 답변으로 겨뤄요',2.7)
+ if(!practice){
+   await page.goto(base)
+   await page.evaluate(()=>document.fonts.ready)
+   const lunch=JSON.parse(await page.textContent('#orders'))
+   await frame('오늘 내 점심 짝꿍은 어떤 AI일까?',2.4)
+   for(const [i,j] of Array.from(lunch.code).entries()){
+     const option=page.locator('[data-menu="'+i+'"][data-item="'+j+'"]')
+     await option.click()
+     await frame(['버거 한 곳','치킨 한 곳','피자까지 고르면 나만의 식권이 나와요'][i],i===2?2.5:1.2,option)
+   }
+   await page.click('#result summary')
+   await page.locator('#result details').evaluate(e=>e.scrollIntoView({block:'center'}))
+   await frame('같은 주문으로 지난 4주를 다시 계산해 봤어요',3.3)
+   await page.click('#result summary')
+   if(await page.isVisible('.flip')){
+     await page.click('.flip')
+     await frame('하나만 바꾸면 1위도 바뀌어요. 친구와 비교해 보세요',3.2,page.locator('#share'))
+   }
+   await page.locator('#report').evaluate(e=>e.scrollIntoView({block:'start'}))
+   await frame('모든 주문 64가지와 한 메뉴 교환 288가지를 비교했어요',3.1)
+   await page.goto(base+'/food-3.html')
+   await page.evaluate(()=>document.fonts.ready)
+ }
+ await frame(practice?'연습판 · 가상 데이터로 플레이합니다':'스티커 퍼즐에서는 같은 AI 답변에 나온 두 이름을 짝지어요',2.6)
  for(const [k,i] of order.entries()){
    const c=page.locator('.card').nth(i)
    await c.click()
-   await frame(['같은 답변에 자주 나온 두 이름을 골라요','두 이름이 함께 나온 답변 한 건에 1점','세 쌍의 점수를 모두 더해요'][Math.floor(k/2)],1.32,c)
+   await frame('두 이름이 함께 나온 답변 한 건에 1점',.6,c)
  }
  await page.click('#check')
- await page.locator('#lab').evaluate(node=>node.scrollIntoView({block:'center'}))
- await frame(trap?'가장 센 짝은 '+locked.value+'점. 그런데 이 둘을 고정하면 최대 '+mine+'점!':'내 점수는 '+mine+'점. 세 쌍을 다시 묶으면?',3.2,page.locator('#compare'))
- await page.click('#compare')
- await page.locator('.album').evaluate(node=>node.scrollIntoView({block:'center'}))
- await frame('짝을 바꾸니 '+(best-mine)+'점 상승! 15가지 중 최고 '+best+'점',3.5)
- await page.click('#proof summary')
- await page.locator('#proof').evaluate(node=>node.scrollIntoView({block:'end'}))
- await frame('어떤 두 이름이 얼마나 같이 나왔는지 근거를 확인하세요',3.1)
- await page.click('#duo')
- for(const i of order)await page.locator('.card').nth(i).click()
- await page.click('#check')
- await frame('둘이 대결할 때는 첫 번째 답을 가리고 건네세요',2.7)
- await page.click('#take')
- for(const i of bestPairs.flat())await page.locator('.card').nth(i).click()
- await page.click('#check')
- await page.locator('#players').evaluate(node=>node.scrollIntoView({block:'center'}))
- await frame('휴대폰 한 대로 겨루는 오늘의 짝꿍 대결',2.7,page.locator('#p2'))
- await page.click('.actions a')
- await page.evaluate(()=>document.fonts.ready)
- await frame('짝꿍문구  ·  '+(practice?'연습판 시연  /  가상 데이터':'출처: GenRank.com  /  매주 새 문제에 도전하세요'),2.7)
+ await frame('가장 센 짝을 고정하면 최대 '+mine+'점!',2.5)
+ if(await page.isVisible('#compare'))await page.click('#compare')
+ await frame('전체 15가지 중 최고는 '+best+'점 · 출처: GenRank.com',2.6)
+ await frame('짝꿍문구  /  친구와 한 수 대결에 도전하세요',2.6)
 }finally{
  await browser.close()
  server.close()
@@ -88,7 +94,7 @@ const rate=44100
 const pcm=Buffer.alloc(Math.ceil(frames.reduce((a,b)=>a+b,0)*rate)*2)
 let t=0
 for(const [index,seconds] of frames.entries()){
- const frequency=[392,494,523,659,523,784,659,880,494,988,784,523][index]
+ const frequency=[392,494,523,659,523,784,659,880,494,988,784,523][index%12]
  for(let i=0;i<rate*.4;i++){
    const x=i/rate,env=Math.min(1,x*120)*Math.exp(-12*x)
    const f=2*Math.PI*x*frequency

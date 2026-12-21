@@ -6,6 +6,8 @@ import {examples} from './practice.mjs'
 import {page} from './page.mjs'
 import {spotlight,discovery} from '../src/rescue.mjs'
 import {icon,mascot} from './art.mjs'
+import {loadOrders} from './orders.mjs'
+import {lunchPage,snack} from './lunch-page.mjs'
 
 const practice=process.argv.includes('--practice')
 const local=process.argv.includes('--live')
@@ -57,11 +59,21 @@ async function build(){
  }
  const {index,traps}=spotlight(packs.food.boards)
  if(!practice&&discovery(packs.food.boards[index]).oneStep){
+   paths.unshift('sticker.html')
+   await writeFile(out+'/sticker.html',page({id:'food',pack:packs.food,round:index,origin,traps}))
+ }else await copyFile(out+'/food-1.html',out+'/sticker.html')
+ if(practice)await copyFile(out+'/food-1.html',out+'/index.html')
+ else{
+   const orders=await loadOrders(packs.food.week,process.env.GENRANK_API_KEY)
    paths.unshift('')
-   await writeFile(out+'/index.html',page({id:'food',pack:packs.food,round:index,origin,traps}))
- }else await copyFile(out+'/food-1.html',out+'/index.html')
+   await bundle({entryPoints:['public/lunch.mjs'],outfile:out+'/lunch.js',bundle:true,format:'iife',target:'es2020'})
+   await copyFile('public/lunch.css',out+'/lunch.css')
+   await writeFile(out+'/index.html',lunchPage(orders,origin))
+   const poster=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fcf3dc"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005a46"><text x="70" y="110" font-size="44">짝꿍문구 · LUNCH CLUB</text><text x="62" y="234" font-size="76" fill="#b92c1d">내 점심 짝꿍은 어떤 AI일까?</text></g>${[0,1,2].map(i=>snack(i).replace('<svg ',`<svg x="${80+360*i}" y="270" width="295" height="285" `)).join('')}</svg>`
+   await sharp(Buffer.from(poster)).png().toFile(out+'/lunch.png')
+ }
  await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+origin+'/'+p+'</loc></url>').join('')+'</urlset>')
  await writeFile(out+'/robots.txt',practice||local?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')
- console.log(paths.filter(Boolean).length+' puzzles · '+out+' · '+packs.food.week)
+ console.log(paths.length+' pages · '+out+' · '+packs.food.week)
 }
 build().catch(error=>{console.error('빌드 중단 — '+error.message);process.exitCode=1})
