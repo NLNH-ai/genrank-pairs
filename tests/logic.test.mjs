@@ -1,9 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {makeBoards,solve,score,pick,bestExchange} from '../src/game.mjs'
+import {makeBoards,solve,score,pick,bestExchange,lockPair} from '../src/game.mjs'
 import {fetchPacks} from '../src/api.mjs'
 import {fixture,examples} from '../scripts/practice.mjs'
 const board=examples().food.boards[0]
+test('strongest pair may exclude the best matching',()=>{
+ const b={weights:[[0,10,9,0,0,0],[10,0,0,8,0,0],[9,0,0,1,0,0],[0,8,1,0,0,0],[0,0,0,0,0,2],[0,0,0,0,2,0]]}
+ assert.equal(lockPair(b).ceiling,13)
+ assert.equal(solve(b).best,19)
+ assert.equal(lockPair(b,[0,2]).ceiling,19)
+ assert.throws(()=>lockPair(b,[1,1]))
+})
 test('one exchange improves two pairs and leaves one intact',()=>{
  const pairs=[[0,1],[2,3],[4,5]]
  const {gain,next}=bestExchange(board,pairs)

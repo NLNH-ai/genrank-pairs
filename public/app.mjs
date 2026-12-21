@@ -1,11 +1,31 @@
-import {score,solve,pick} from '../src/game.mjs'
+import {score,solve,pick,bestExchange,lockPair} from '../src/game.mjs'
 const byId=id=>document.getElementById(id)
-const {board,topic,week,round,id}=JSON.parse(byId('data').textContent)
+const {board,topic,week,round,id,date}=JSON.parse(byId('data').textContent)
 const cards=[...document.querySelectorAll('.card')]
 const query=new URLSearchParams(location.search)
 const target=Number(query.get('beat'))
 const initial=()=>({pairs:[],first:null})
 let state=initial(), result, comparing=false, audio
+let duo=query.get('mode')==='duo', saved=[], player=0, swapped=false
+let pinned=false
+const strongest=lockPair(board)
+const stampLinks=[...document.querySelectorAll('.stamps a')]
+function updateStamps(mark=false){
+ let done=0
+ for(const [i,a] of stampLinks.entries()){
+   const key=['pairs',week,id,i].join('-')
+   let completed=mark&&round===i
+   try{
+     if(completed)localStorage.setItem(key,'1')
+     completed=completed||localStorage.getItem(key)==='1'
+   }catch{/* Private browsing may disable storage. */}
+   if(completed)done++
+   a.classList.toggle('done',completed)
+   a.setAttribute('aria-label',(i+1)+'탄'+(completed?' 완료':''))
+ }
+ byId('collected').textContent=done===stampLinks.length?'모두 완성!':done+' / '+stampLinks.length+' 완료'
+}
+updateStamps()
 const chips=['①','②','③']
 function tone(end){
  if(!audio)return
@@ -23,10 +43,69 @@ function line(tag,text){
  el.textContent=text
  return el
 }
+function renderLab(pairs,exchange){
+ byId('lab').hidden=!result
+ if(!result)return
+ const name=i=>board.names[i]
+ const [left,right]=strongest.pair
+ const gap=result.best-strongest.ceiling
+ byId('trapTitle').textContent=gap?'가장 센 짝을 고르면 '+gap+'점 손해!':'이 짝은 끝까지 지켜도 돼요'
+ byId('trapText').textContent=name(left)+' + '+name(right)+' ('+strongest.value+'점)을 고정하면 최대 '+strongest.ceiling+'점. '+(gap?'두 이름을 따로 묶으면 최고 '+result.best+'점이에요.':'이대로 최고 점수에 도달할 수 있어요.')
+ byId('pin').textContent=pinned?'원래 조합으로':'고정한 조합 보기'
+ byId('pin').setAttribute('aria-pressed',pinned)
+ byId('swap').hidden=!exchange
+ byId('swap').setAttribute('aria-pressed',swapped)
+ byId('swap').textContent=swapped?'원래 조합으로':'교환해 보기'
+ byId('swapText').textContent=exchange?
+   name(exchange.a)+' ↔ '+name(exchange.b)+' 교환 시 '+result.mine+'점에서 '+(result.mine+exchange.gain)+'점으로 올라요.':
+   result.rank===1?'이미 최고의 짝이에요. 한 쌍도 바꿀 필요가 없어요.':'한 번의 교환으로는 점수가 오르지 않아요. 세 쌍을 모두 바꿔 보세요.'
+ const list=byId('proofRows')
+ list.replaceChildren()
+ for(const [a,b] of pairs){
+   const info=board.evidence?.[a]?.[b]
+   const row=line('p','')
+   for(const i of [a,b]){
+     const slug=board.entities?.[i]?.slug
+     if(i===b)row.append(' + ')
+     if(!slug){row.append(name(i));continue}
+     const link=line('a',name(i))
+     link.href='https://www.genrank.com/ko-kr/e/'+encodeURIComponent(slug)
+     link.target='_blank'
+     link.rel='noopener'
+     row.append(link)
+   }
+   const n=board.weights[a][b]
+   const evidence=week==='practice'?'연습용 가상 수치':info?'질문 '+info.questions+'개 · 측정 채널 '+info.surfaces+'개':'공동 언급 집계'
+   row.append(line('span',evidence+' · 함께 나온 답변 '+n+'건'))
+   list.append(row)
+ }
+}
+function renderDuel(){
+ byId('solo').setAttribute('aria-pressed',!duo)
+ byId('duo').setAttribute('aria-pressed',duo)
+ byId('turn').textContent=!duo?'15가지 조합 중 1위에 도전!':result?'두 사람의 결과':saved.length?'두 번째 사람 차례':'첫 번째 사람 차례'
+ byId('players').hidden=!duo||!result
+ const next=document.querySelector('.actions a')
+ const url=new URL(next.href)
+ if(duo)url.searchParams.set('mode','duo')
+ else url.searchParams.delete('mode')
+ next.href=url.href
+ byId('check').textContent=!duo?'점수 확인하기':saved.length?'승부 확인하기':'가리고 친구에게 넘기기'
+ if(!duo||!result)return
+ const [a,b]=saved.map(p=>score(board,p))
+ byId('receiptTitle').textContent=a===b?'무승부!':(a>b?'첫 번째':'두 번째')+' 사람 승리!'
+ for(const [i,n] of [a,b].entries()){
+   const button=byId('p'+(i+1))
+   button.textContent=(i+1)+'번 · '+n+'점'
+   button.setAttribute('aria-pressed',player===i)
+ }
+ byId('status').textContent=pinned?'가장 센 짝 고정':comparing?'최고 조합':(player+1)+'번의 '+(swapped?'교환 실험':'조합 · 15가지 중 '+result.rank+'위')
+}
 function render(){
- const pairs=comparing?result.optimal:state.pairs
+ const exchange=result&&bestExchange(board,state.pairs)
+ const pairs=pinned?strongest.pairs:comparing?result.optimal:swapped?exchange.next:state.pairs
  const ready=pairs.length===3
- const challenge=query.get('w')===week&&target>0&&target<=solve(board).best
+ const challenge=query.get('w')===week&&query.has('beat')&&Number.isSafeInteger(target)&&target>=0&&target<=solve(board).best
  cards.forEach((card,i)=>{
   const k=pairs.findIndex(pair=>pair.includes(i))
   const pressed=state.first===i
@@ -37,15 +116,15 @@ function render(){
   card.setAttribute('aria-label',board.names[i]+(k>=0?' '+(k+1)+'번 짝':''))
   card.disabled=!!result
  })
- byId('hint').textContent=result?(comparing?'최고 점수 조합을 보고 있어요':'내가 고른 조합이에요'):
+ byId('hint').textContent=result?(comparing?'최고 점수 조합을 보고 있어요':swapped?'두 장을 맞바꾼 조합이에요':duo?(player+1)+'번이 고른 조합이에요':'내가 고른 조합이에요'):
  ready?'세 쌍 완성! 점수를 확인하세요.':state.first!==null?board.names[state.first]+'의 짝을 골라 주세요':
  ['첫 번째','두 번째','마지막'][pairs.length]+' 짝을 골라 주세요'
  byId('check').disabled=!ready
  byId('check').hidden=!!result
  byId('after').hidden=!result
  byId('reset').disabled=!pairs.length&&state.first===null
- byId('receiptTitle').textContent=comparing?'최고 조합 영수증':'내 짝꿍 영수증'
- byId('status').textContent=comparing?'내 점수 '+result.mine+'점 → 최고 '+result.best+'점':result?
+ byId('receiptTitle').textContent=comparing?'최고 조합 영수증':swapped?'교환 영수증':'내 짝꿍 영수증'
+ byId('status').textContent=swapped?'교환으로 +'+exchange.gain+'점':comparing?'내 점수 '+result.mine+'점 → 최고 '+result.best+'점':result?
  (result.rank===1?'최고 조합을 찾았어요!':'내 조합은 15가지 중 '+result.rank+'위')+(challenge?' · 친구와 '+(result.mine===target?'동점':(result.mine>target?'대결 승리':'대결 패배')):''):
  challenge?'친구의 '+target+'점에 도전하세요':query.has('w')&&week!==query.get('w')?'측정 주가 바뀌어 새 문제를 열었어요.':pairs.length+' / 3쌍 선택'
  byId('pairs').replaceChildren()
@@ -56,14 +135,25 @@ function render(){
   li.append(line('b',chips[i]),line('span',pair?pair.map(j=>board.names[j]).join(' + '):'짝을 기다려요'),line('em',pair&&result?score(board,[pair])+'점':'—'))
   byId('pairs').append(li)
  }
- byId('total').replaceChildren(line('span',result?'합계':'공동 언급 1회당 1점'),line('b',result?(comparing?result.best:result.mine)+'점':'? 점'))
+ byId('total').replaceChildren(line('span',result?'합계':'공동 언급 1회당 1점'),line('b',result?score(board,pairs)+'점':'? 점'))
  byId('insight').hidden=!result
  if(result){
    const [a,b]=pairs.slice().sort((p,q)=>score(board,[q])-score(board,[p]))[0]
-   byId('insight').textContent=board.names[a]+' · '+board.names[b]+' 두 이름이 '+(week==='practice'?'연습 데이터에서 ':'4주간 ')+board.weights[a][b]+'회 함께 나왔어요.'
+   byId('insight').textContent=board.weights[a][b]===0?'세 쌍 모두 함께 나온 적이 없어요. 짝을 바꿔 보세요.':board.names[a]+' · '+board.names[b]+' 두 이름이 '+(week==='practice'?'연습 데이터에서 ':'4주간 ')+board.weights[a][b]+'회 함께 나왔어요.'
  }
  byId('compare').textContent=comparing?'내 조합으로 돌아가기':'최고 조합 보기  +'+((result?.best-result?.mine)||0)+'점'
  byId('compare').hidden=result?.rank===1
+ renderDuel()
+ if(pinned){
+   byId('hint').textContent='①번 짝을 고정한 최고 조합이에요'
+   if(!duo)byId('receiptTitle').textContent='한 쌍 고정 영수증'
+   byId('status').textContent='고정 시 '+strongest.ceiling+'점 · 전체 최고 '+result.best+'점'
+ }
+ if(pinned||swapped){
+   byId('compare').hidden=false
+   byId('compare').textContent='전체 최고 조합 보기'
+ }
+ renderLab(pairs,exchange)
 }
 cards.forEach((c,i)=>c.addEventListener('click',()=>{
  if(result)return
@@ -72,23 +162,74 @@ cards.forEach((c,i)=>c.addEventListener('click',()=>{
  render()
  if(state.pairs.length===3&&innerWidth<=760)byId('check').scrollIntoView({block:'nearest'})
 }))
-byId('reset').onclick=()=>{
+function reset(clearPlayers=false){
+ if(clearPlayers||result){saved=[];player=0}
  state=initial()
  result=null
  comparing=false
+ swapped=pinned=false
+ byId('proof').open=false
  byId('message').textContent=''
  byId('copy').hidden=true
  render()
  cards[0].focus({preventScroll:true})
 }
+byId('reset').onclick=()=>reset()
+for(const mode of ['solo','duo']){
+ byId(mode).onclick=()=>{
+   if(duo===(mode==='duo'))return
+   duo=mode==='duo'
+   reset(true)
+ }
+}
+byId('pass').oncancel=e=>e.preventDefault()
+byId('take').onclick=()=>{
+ byId('pass').close()
+ byId('challenge').scrollIntoView({block:'start'})
+ cards[0].focus({preventScroll:true})
+}
+function showPlayer(i){
+ player=i
+ state={first:null,pairs:saved[i]}
+ result=solve(board,state.pairs)
+ pinned=swapped=comparing=false
+ byId('message').textContent=''
+ byId('copy').hidden=true
+ render()
+}
+byId('p1').onclick=()=>showPlayer(0)
+byId('p2').onclick=()=>showPlayer(1)
 byId('check').onclick=()=>{
  if(result||state.pairs.length!==3)return
- result=solve(board,state.pairs)
+ if(duo){
+   saved.push(state.pairs)
+   if(saved.length===1){
+     reset()
+     byId('pass').showModal()
+     return
+   }
+   showPlayer(1)
+ }else result=solve(board,state.pairs)
+ updateStamps(true)
  tone(740)
  render()
  document.querySelector('.receipt').scrollIntoView({block:'nearest'})
 }
-byId('compare').onclick=()=>{comparing=!comparing;render();tone(600)}
+byId('compare').onclick=()=>{pinned=swapped=false;comparing=!comparing;render();tone(600)}
+byId('pin').onclick=()=>{
+ swapped=comparing=false
+ pinned=!pinned
+ render()
+ tone(640)
+ if(innerWidth<=760)document.querySelector('.album').scrollIntoView({block:'start'})
+}
+byId('swap').onclick=()=>{
+ pinned=comparing=false
+ swapped=!swapped
+ render()
+ tone(660)
+ if(innerWidth<=760)document.querySelector('.album').scrollIntoView({block:'start'})
+}
 byId('save').onclick=async()=>{
  const image=document.createElement('canvas')
  image.width=1080;image.height=1350
@@ -111,7 +252,7 @@ byId('save').onclick=async()=>{
    ctx.fillStyle='#163339';ctx.font='bold 43px Pretendard, sans-serif';ctx.fillText(name,x+208,y+65,382)
  })
  text('두 이름이 같은 AI 답변에 나오면 1점',1100,39)
- text(week==='practice'?'연습용 가상 데이터':'출처: GenRank.com  ·  '+week+' 시작 주까지 4주',1195,34)
+ text(week==='practice'?'연습용 가상 데이터':'출처: GenRank.com  ·  '+date,1195,34)
  const a=document.createElement('a')
  a.href=image.toDataURL('image/png');a.download='짝꿍문구-'+id+'-'+(round+1)+'.png';a.click()
 }

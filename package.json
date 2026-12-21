@@ -10,6 +10,7 @@
     "dev": "node scripts/build.mjs --practice && node scripts/serve.mjs preview",
     "build": "node --env-file-if-exists=.env.local scripts/build.mjs",
     "live": "node --env-file-if-exists=.env.local scripts/build.mjs --live",
+    "verify:live": "node --env-file=.env.local tests/live.mjs",
     "start": "node scripts/serve.mjs dist",
     "practice": "node scripts/build.mjs --practice",
     "test": "node --test --experimental-test-coverage --test-coverage-include=src/*.mjs tests/*.test.mjs",

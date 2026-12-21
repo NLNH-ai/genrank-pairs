@@ -34,6 +34,19 @@ export function bestExchange(board,pairs) {
   }
   return choice
 }
+// Three possible ways to complete the board after locking a particular pair.
+export function lockPair(board,pair){
+  if(!pair){
+    const flat=board.weights.flat()
+    const i=flat.indexOf(Math.max(...flat))
+    pair=[Math.floor(i/6),i%6]
+  }
+  const value=score(board,[pair])
+  const free=[0,1,2,3,4,5].filter(i=>!pair.includes(i))
+  const choices=pairings(free).map(rest=>[pair,...rest])
+  const best=choices.sort((a,b)=>score(board,b)-score(board,a))[0]
+  return {pair,value,pairs:best,ceiling:score(board,best)}
+}
 export function pick(state,i) {
   const {pairs,first}=state
   if (pairs.some(p=>p.includes(i))) return {first:null,pairs:pairs.filter(p=>!p.includes(i))}
@@ -62,7 +75,7 @@ export function makeBoards(graph,week,limit=5) {
   let seed=Number(week.replaceAll('-',''))||1917
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   const seen=new Set(), boards=[]
-  for(let attempt=0;attempt<240 && boards.length<limit;attempt++){
+  for(let attempt=0;attempt<240 && boards.length<(week==='practice'?limit:120);attempt++){
     const bag=pool.slice()
     const chosen=[]
     // Pick three disjoint, observed edges before shuffling. No stranded card.
@@ -89,5 +102,27 @@ export function makeBoards(graph,week,limit=5) {
     boards.push(board)
   }
   if (!boards.length) throw Error('점수를 구분할 만한 조합이 부족합니다')
-  return boards
+  if(week==='practice')return boards
+  // Open with a legible puzzle. Later rounds reward breaking a tempting pair.
+  const [intro,...remaining]=boards
+  const chosen=[intro]
+  const candidates=remaining.map(board=>{
+    const totals=options.map(p=>score(board,p))
+    const strongest=Math.max(...board.weights.flat())
+    const {optimal,ties}=solve(board)
+    const trap=optimal.every(([a,b])=>board.weights[a][b]<strongest)&&ties===1
+    const variety=new Set(totals).size
+    const density=board.weights.flat().filter(n=>n>0).length/2
+    return {board,value:variety+density-(ties-1)*5+(trap?8:0)}
+  })
+  while(chosen.length<limit&&candidates.length){
+    const merit=({board,value})=>{
+      const overlap=Math.max(...chosen.map(prev=>prev.names.filter(n=>board.names.includes(n)).length))
+      return value-overlap*3
+    }
+    const best=candidates.reduce((a,b)=>merit(a)>=merit(b)?a:b)
+    chosen.push(best.board)
+    candidates.splice(candidates.indexOf(best),1)
+  }
+  return chosen
 }

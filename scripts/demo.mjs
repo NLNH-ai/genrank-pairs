@@ -4,10 +4,10 @@ import {once} from 'node:events'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {spawnSync} from 'node:child_process'
 import {serve} from './serve.mjs'
-import {solve} from '../src/game.mjs'
+import {solve,lockPair} from '../src/game.mjs'
 
 const practice=process.argv.includes('--practice')
-const dir=practice?'preview':'dist'
+const dir=practice?'preview':process.argv.includes('--live')?'live':'dist'
 const server=serve(dir,0)
 await once(server,'listening')
 const browser=await chromium.launch(process.platform==='win32'?{channel:'chrome'}:{})
@@ -15,20 +15,27 @@ const base='http://127.0.0.1:'+server.address().port
 const frames=[]
 await mkdir('showcase',{recursive:true})
 try {
- const page=await browser.newPage({viewport:{width:1366,height:900},reducedMotion:'reduce'})
+ const page=await browser.newPage({viewport:{width:1200,height:790},reducedMotion:'reduce'})
  await page.goto(base)
+ if(!practice&&await page.locator('.stamps a').count()>=3)await page.click('.stamps a[href="food-3.html"]')
  await page.evaluate(()=>document.fonts.ready)
  const data=JSON.parse(await page.locator('#data').textContent())
  const {board}=data
  if((data.week==='practice')!==practice)throw Error('영상 데이터가 일치하지 않습니다')
- const order=[0,1,2,3,4,5]
- // Show the comparison even if the first arrangement happens to be optimal.
- const evaluate=()=>solve(board,[order.slice(0,2),order.slice(2,4),order.slice(4,6)])
- while(evaluate().rank===1) order.sort(()=>Math.random()-.5)
- const {mine,best}=evaluate()
+ const bestPairs=solve(board).optimal
+ const orders=bestPairs.flatMap(([a,b],i)=>{
+   const [[c,d],[e,f]]=bestPairs.filter((_,j)=>i!==j)
+   return [[[a,b],[c,e],[d,f]],[[a,b],[c,f],[d,e]]]
+ })
+ const locked=lockPair(board)
+ const trap=locked.ceiling<solve(board).best
+ const example=trap?locked.pairs:orders.filter(p=>solve(board,p).rank>1).sort((x,y)=>solve(board,y).mine-solve(board,x).mine)[0]
+ if(!example)throw Error('시연할 교환이 없는 판입니다.')
+ const order=example.flat()
+ const {mine,best}=solve(board,example)
  async function frame(label,seconds,focus=null){
    const index=frames.length
-   const shot=await page.screenshot({fullPage:true})
+   const shot=await page.screenshot()
    const {width,height}=await sharp(shot).metadata()
    const scale=Math.min(1280/width,632/height)
    const left=Math.round((1280-width*scale)/2)
@@ -45,18 +52,31 @@ try {
     .composite([{input:img,top:0,left},{input:overlay}]).png().toFile('showcase/f'+index+'.png')
    frames.push(seconds)
  }
- await frame('이 여섯 장으로 '+best+'점, 만들 수 있나요?',2.7)
- await frame(practice?'GenRank.com API 연동 전 · 가상 데이터로 플레이합니다':'GenRank.com API로 모은 4주간의 AI 답변이 문제입니다',3.1)
+ await frame(trap?'가장 강한 짝을 고르면 오히려 질까요?':'이 여섯 장으로 '+best+'점, 만들 수 있나요?',2.2)
+ await frame(practice?'연습판 · 가상 데이터로 플레이합니다':'GenRank.com API가 집계한 4주간의 AI 답변으로 겨뤄요',2.7)
  for(const [k,i] of order.entries()){
    const c=page.locator('.card').nth(i)
    await c.click()
    await frame(['같은 답변에 자주 나온 두 이름을 골라요','두 이름이 함께 나온 답변 한 건에 1점','세 쌍의 점수를 모두 더해요'][Math.floor(k/2)],1.32,c)
  }
  await page.click('#check')
- await frame('내 점수는 '+mine+'점. 짝을 바꾸면 얼마나 오를까요?',3.2,page.locator('#compare'))
+ await page.locator('#lab').evaluate(node=>node.scrollIntoView({block:'center'}))
+ await frame(trap?'가장 센 짝은 '+locked.value+'점. 그런데 이 둘을 고정하면 최대 '+mine+'점!':'내 점수는 '+mine+'점. 세 쌍을 다시 묶으면?',3.2,page.locator('#compare'))
  await page.click('#compare')
- await frame('가능한 조합 15개를 전부 비교하면 최고 '+best+'점!',3.8)
- await frame('점수만 담은 도전장을 보내 친구와 같은 판에서 겨뤄요',3.1,page.locator('#share'))
+ await page.locator('.album').evaluate(node=>node.scrollIntoView({block:'center'}))
+ await frame('짝을 바꾸니 '+(best-mine)+'점 상승! 15가지 중 최고 '+best+'점',3.5)
+ await page.click('#proof summary')
+ await page.locator('#proof').evaluate(node=>node.scrollIntoView({block:'end'}))
+ await frame('어떤 두 이름이 얼마나 같이 나왔는지 근거를 확인하세요',3.1)
+ await page.click('#duo')
+ for(const i of order)await page.locator('.card').nth(i).click()
+ await page.click('#check')
+ await frame('둘이 대결할 때는 첫 번째 답을 가리고 건네세요',2.7)
+ await page.click('#take')
+ for(const i of bestPairs.flat())await page.locator('.card').nth(i).click()
+ await page.click('#check')
+ await page.locator('#players').evaluate(node=>node.scrollIntoView({block:'center'}))
+ await frame('휴대폰 한 대로 겨루는 오늘의 짝꿍 대결',2.7,page.locator('#p2'))
  await page.click('.actions a')
  await page.evaluate(()=>document.fonts.ready)
  await frame('짝꿍문구  ·  '+(practice?'연습판 시연  /  가상 데이터':'출처: GenRank.com  /  매주 새 문제에 도전하세요'),2.7)
