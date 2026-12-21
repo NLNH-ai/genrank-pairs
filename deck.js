@@ -1,7 +1,7 @@
 (() => {
   // src/deck.mjs
-  function deal(cards2, missed2 = [], random = Math.random) {
-    const deck = [...cards2];
+  function deal(cards3, missed2 = [], random = Math.random) {
+    const deck = [...cards3];
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -9,8 +9,92 @@
     return deck.sort((a, b) => Number(missed2.includes(b.name)) - Number(missed2.includes(a.name)));
   }
 
+  // src/note.mjs
+  var clean = (s) => s.normalize("NFKC").toLowerCase().replace(/[^가-힣a-z0-9]/g, "");
+  function inspect(card2, line) {
+    const phrase = clean(line);
+    const hits = [card2.name, ...card2.terms.map((t) => t.word)].filter((s) => phrase.includes(clean(s)));
+    return { hits, ok: !hits.length && phrase.length >= 6 && new Set(phrase).size >= 3 && line.length <= 80 };
+  }
+  function stamps(days, today) {
+    const dates = new Set(days.filter((d) => Number.isInteger(d) && d <= today && d > today - 365));
+    let streak = 0;
+    while (dates.has(today - streak)) streak++;
+    return { streak, week: Array.from({ length: 7 }, (_, i) => dates.has(today - 6 + i)), days: Array.from(dates) };
+  }
+
+  // src/letters.mjs
+  function koreaDay(now) {
+    return Math.floor((now + 9 * 36e5) / 864e5);
+  }
+
+  // public/write.mjs
+  var $ = (id) => document.getElementById(id);
+  var { cards, theme, active, week } = JSON.parse($("deck").textContent);
+  var link = "";
+  function diary(mark = false) {
+    const day = koreaDay(Date.now());
+    const storage = "jjakkung-note-days";
+    let days = [];
+    try {
+      const value = JSON.parse(localStorage.getItem(storage));
+      if (Array.isArray(value)) days = value;
+    } catch {
+    }
+    const progress = stamps(mark ? [...days, day] : days, day);
+    if (mark) try {
+      localStorage.setItem(storage, JSON.stringify(progress.days));
+    } catch {
+    }
+    const index = day % cards.length;
+    $("dailyLink").href = index ? theme + "-card-" + index + ".html" : theme === "film" ? "index.html" : "games.html";
+    $("dailyLink").textContent = "\uC624\uB298\uC758 \uCE74\uB4DC \xB7 " + cards[index].name + " \u2197";
+    $("streak").textContent = progress.streak + "\uC77C \uC5F0\uC18D";
+    $("dates").replaceChildren(...progress.week.map((checked, i) => {
+      const date = new Date((day - 6 + i) * 864e5).toISOString().slice(5);
+      const d = document.createElement("span");
+      d.textContent = checked ? "\u2713" : date.slice(-2);
+      d.classList.toggle("stamped", checked);
+      d.setAttribute("aria-label", date + (checked ? " \uC644\uB8CC" : " \uBBF8\uC644\uB8CC"));
+      return d;
+    }));
+  }
+  diary();
+  $("write").onsubmit = (e) => {
+    e.preventDefault();
+    const line = $("hint").value.trim();
+    const { hits, ok } = inspect(cards[active], line);
+    $("notice").textContent = ok ? "\uD1B5\uACFC! \uC624\uB298 \uB3C4\uC7A5\uC744 \uCC0D\uC5C8\uC5B4\uC694. \uCE5C\uAD6C\uC5D0\uAC8C\uB294 \uD78C\uD2B8\uB9CC \uBCF4\uC5EC\uC694." : hits.length ? "\uC774 \uB9D0\uC740 \uBC14\uAFD4 \uBCFC\uAE4C\uC694? " + hits.join(" \xB7 ") : "\uC11C\uB85C \uB2E4\uB978 \uAE00\uC790\uB97C \uC368\uC11C 6\uC790 \uC774\uC0C1\uC73C\uB85C \uC124\uBA85\uD574 \uC8FC\uC138\uC694.";
+    $("sealActions").hidden = !ok;
+    if (!ok) return;
+    diary(true);
+    const url = new URL("note.html", location.href);
+    url.hash = new URLSearchParams({ w: week, set: theme, n: active, hint: line }).toString();
+    link = url.href;
+  };
+  $("hint").oninput = () => {
+    $("manual").hidden = $("sealActions").hidden = true;
+    $("notice").textContent = "";
+  };
+  $("previewHint").onclick = () => location.assign(link);
+  $("copyHint").onclick = async () => {
+    if (location.protocol === "file:") {
+      $("notice").textContent = "\uACF5\uAC1C \uC0AC\uC774\uD2B8\uC5D0\uC11C \uB9C1\uD06C\uB97C \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694.";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      $("notice").textContent = "\uBCF5\uC0AC\uD588\uC5B4\uC694. \uCE5C\uAD6C\uC5D0\uAC8C \uBD99\uC5EC\uB123\uC5B4 \uBCF4\uB0B4\uC138\uC694.";
+    } catch {
+      $("manual").hidden = false;
+      $("manual").value = link;
+      $("manual").select();
+      $("notice").textContent = "\uC120\uD0DD\uD55C \uC8FC\uC18C\uB97C \uBCF5\uC0AC\uD574 \uC8FC\uC138\uC694.";
+    }
+  };
+
   // public/health.mjs
-  function monitor(byId, date, week2) {
+  function monitor(byId, date, week3) {
     async function checkMeasurement() {
       const panel = byId("health"), retry = byId("retry");
       const show2 = (message) => {
@@ -26,7 +110,7 @@
         if (!response.ok) throw Error();
         const info = await response.json();
         const reason = { ok: "", empty: "GenRank \uC0C8 \uCE21\uC815 \uACB0\uACFC\uAC00 \uC5C6\uC5B4\uC694", slow: "GenRank \uC751\uB2F5\uC774 \uB2A6\uC5B4 \uC774\uC804 \uD310\uC744 \uC5F4\uC5C8\uC5B4\uC694", failed: "GenRank \uAC31\uC2E0\uC5D0 \uC2E4\uD328\uD588\uC5B4\uC694" };
-        show2(!info?.count || !info.week ? "\uCE21\uC815 \uC815\uBCF4\uAC00 \uBE44\uC5B4 \uC788\uC5B4\uC694" : info.week !== week2 ? "\uB2E4\uB978 \uC8FC\uC758 \uBB38\uC81C\uC608\uC694. \uC0C8\uB85C\uACE0\uCE68\uD574 \uC8FC\uC138\uC694" : reason[info.status] ?? "\uCE21\uC815 \uC0C1\uD0DC\uB97C \uC54C \uC218 \uC5C6\uC5B4\uC694");
+        show2(!info?.count || !info.week ? "\uCE21\uC815 \uC815\uBCF4\uAC00 \uBE44\uC5B4 \uC788\uC5B4\uC694" : info.week !== week3 ? "\uB2E4\uB978 \uC8FC\uC758 \uBB38\uC81C\uC608\uC694. \uC0C8\uB85C\uACE0\uCE68\uD574 \uC8FC\uC138\uC694" : reason[info.status] ?? "\uCE21\uC815 \uC0C1\uD0DC\uB97C \uC54C \uC218 \uC5C6\uC5B4\uC694");
       } catch {
         show2("\uCE21\uC815 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694");
       } finally {
@@ -40,10 +124,10 @@
   }
 
   // public/deck.mjs
-  var $ = (id) => document.getElementById(id);
-  var { cards, theme, week, active } = JSON.parse($("deck").textContent);
-  var card = cards[active];
-  var key = "word-match-" + theme;
+  var $2 = (id) => document.getElementById(id);
+  var { cards: cards2, theme: theme2, week: week2, active: active2 } = JSON.parse($2("deck").textContent);
+  var card = cards2[active2];
+  var key = "word-match-" + theme2;
   var saved;
   var queue;
   var team;
@@ -56,42 +140,42 @@
   var mask = 7;
   var testSentence = () => {
     const simplify = (s) => s.toLowerCase().replace(/[^가-힣a-z0-9]/g, "");
-    const line = simplify($("sentence").value);
+    const line = simplify($2("sentence").value);
     const hits = [card.name, ...card.terms.filter((_, i) => mask & 1 << i).map((t) => t.word)].filter((w) => line.includes(simplify(w)));
-    $("verdict").textContent = !line ? "\uC124\uBA85\uC744 \uC785\uB825\uD574 \uC8FC\uC138\uC694." : hits.length ? "\uC557, \uC774 \uB9D0\uC744 \uC37C\uC5B4\uC694! " + hits.join(" \xB7 ") : "\uD1B5\uACFC! \uC120\uD0DD\uD55C \uAE08\uC9C0\uC5B4\uC640 \uC815\uB2F5\uC744 \uD53C\uD588\uC5B4\uC694.";
+    $2("verdict").textContent = !line ? "\uC124\uBA85\uC744 \uC785\uB825\uD574 \uC8FC\uC138\uC694." : hits.length ? "\uC557, \uC774 \uB9D0\uC744 \uC37C\uC5B4\uC694! " + hits.join(" \xB7 ") : "\uD1B5\uACFC! \uC120\uD0DD\uD55C \uAE08\uC9C0\uC5B4\uC640 \uC815\uB2F5\uC744 \uD53C\uD588\uC5B4\uC694.";
   };
   buttons.forEach((b, i) => b.onclick = () => {
     mask ^= 1 << i;
     b.setAttribute("aria-pressed", Boolean(mask & 1 << i));
     const n = card.hits.filter((h) => h & mask).length;
-    $("coverage").textContent = n + "\uAC1C";
-    [...$("marks").children].forEach((dot, j) => dot.classList.toggle("hit", Boolean(card.hits[j] & mask)));
-    $("extra").textContent = "\uAE08\uC9C0\uC5B4\uAC00 \uC5C6\uB294 \uB2F5\uBCC0 " + (card.total - n) + "\uAC1C \xB7 \uAC19\uC740 \uB2F5\uBCC0\uC740 \uD55C \uBC88\uB9CC \uC138\uC694. \uC2E4\uC81C \uB300\uACB0\uC740 \uC138 \uB2E8\uC5B4 \uBAA8\uB450 \uAE08\uC9C0!";
-    if ($("sentence").value) testSentence();
+    $2("coverage").textContent = n + "\uAC1C";
+    [...$2("marks").children].forEach((dot, j) => dot.classList.toggle("hit", Boolean(card.hits[j] & mask)));
+    $2("extra").textContent = "\uAE08\uC9C0\uC5B4\uAC00 \uC5C6\uB294 \uB2F5\uBCC0 " + (card.total - n) + "\uAC1C \xB7 \uAC19\uC740 \uB2F5\uBCC0\uC740 \uD55C \uBC88\uB9CC \uC138\uC694. \uC2E4\uC81C \uB300\uACB0\uC740 \uC138 \uB2E8\uC5B4 \uBAA8\uB450 \uAE08\uC9C0!";
+    if ($2("sentence").value) testSentence();
   });
-  $("practice").onsubmit = (e) => {
+  $2("practice").onsubmit = (e) => {
     e.preventDefault();
     testSentence();
   };
-  $("sentence").oninput = () => {
-    $("verdict").textContent = "";
+  $2("sentence").oninput = () => {
+    $2("verdict").textContent = "";
   };
-  $("paper").onclick = () => window.print();
-  $("help").onclick = () => $("rules").showModal();
-  $("close").onclick = () => $("rules").close();
-  monitor($, week + " \uC2DC\uC791 \uC8FC", week);
+  $2("paper").onclick = () => window.print();
+  $2("help").onclick = () => $2("rules").showModal();
+  $2("close").onclick = () => $2("rules").close();
+  monitor($2, week2 + " \uC2DC\uC791 \uC8FC", week2);
   try {
     saved = JSON.parse(localStorage.getItem(key));
   } catch {
   }
-  var missed = () => cards.filter((c) => saved?.missed?.includes(c.name));
+  var missed = () => cards2.filter((c) => saved?.missed?.includes(c.name));
   function showRecord() {
-    $("saved").textContent = saved ? "\uC9C0\uB09C \uB300\uACB0 " + saved.a + " : " + saved.b + " \xB7 \uB204\uC801 " + saved.rounds + "\uD310" : "";
-    $("retryMiss").hidden = !missed().length;
-    $("retryMiss").textContent = "\uC9C0\uB09C\uBC88 \uB193\uCE5C " + missed().length + "\uC7A5\uBD80\uD130 \uB3C4\uC804 \u2192";
+    $2("saved").textContent = saved ? "\uC9C0\uB09C \uB300\uACB0 " + saved.a + " : " + saved.b + " \xB7 \uB204\uC801 " + saved.rounds + "\uD310" : "";
+    $2("retryMiss").hidden = !missed().length;
+    $2("retryMiss").textContent = "\uC9C0\uB09C\uBC88 \uB193\uCE5C " + missed().length + "\uC7A5\uBD80\uD130 \uB3C4\uC804 \u2192";
   }
   showRecord();
-  var stage = $("round");
+  var stage = $2("round");
   function node(tag, message, className = "") {
     const item = document.createElement(tag);
     item.textContent = message;
@@ -104,7 +188,7 @@
     return btn;
   }
   function show(...children) {
-    stage.replaceChildren(...children, node("small", "\uCD9C\uCC98: GenRank.com \xB7 " + week + " \uC2DC\uC791 \uC8FC"));
+    stage.replaceChildren(...children, node("small", "\uCD9C\uCC98: GenRank.com \xB7 " + week2 + " \uC2DC\uC791 \uC8FC"));
     stage.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -113,7 +197,7 @@
     document.body.classList.remove("playing");
     stage.hidden = true;
     showRecord();
-    $("begin").focus({ preventScroll: true });
+    $2("begin").focus({ preventScroll: true });
   }
   var teamName = () => team ? "\uD30C\uB791 \uD300" : "\uBE68\uAC15 \uD300";
   function handover() {
@@ -131,7 +215,7 @@
     );
   }
   function start(retry) {
-    queue = deal(cards, retry ? saved.missed : []);
+    queue = deal(cards2, retry ? saved.missed : []);
     perTeam = Math.floor(queue.length / 2);
     team = 0;
     results = [[], []];
@@ -139,15 +223,15 @@
     stage.hidden = false;
     handover();
   }
-  $("begin").onclick = () => start(false);
-  $("retryMiss").onclick = () => start(true);
+  $2("begin").onclick = () => start(false);
+  $2("retryMiss").onclick = () => start(true);
   function tick() {
     const remaining = Math.ceil((until - Date.now()) / 1e3);
     if (remaining <= 0) {
       finish();
       return;
     }
-    $("seconds").textContent = remaining + "\uCD08";
+    $2("seconds").textContent = remaining + "\uCD08";
   }
   function draw() {
     const item = queue[team * perTeam + current];
@@ -183,7 +267,7 @@
     const failures = results.flat().filter((r) => r.label !== "\uC815\uB2F5");
     const review = button("\uB193\uCE5C \uCE74\uB4DC\uB9CC A4 \uC778\uC1C4", () => {
       const sheets = [...document.querySelectorAll("#sheet section")];
-      sheets.forEach((el, i) => el.hidden = !failures.some((f) => f.name === cards[i].name));
+      sheets.forEach((el, i) => el.hidden = !failures.some((f) => f.name === cards2[i].name));
       window.print();
       sheets.forEach((el) => el.hidden = false);
     });
