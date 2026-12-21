@@ -17,6 +17,24 @@ try{
  await offline.locator('.card').first().click()
  assert.equal(await offline.locator('.picked').count(),1)
  await offline.close()
+ const probe=await browser.newPage()
+ probe.setDefaultTimeout(5000)
+ let response='empty'
+ await probe.route('**/measurement.txt',async route=>{
+   if(response==='fail')return route.abort()
+   if(response==='slow')await new Promise(resolve=>setTimeout(resolve,1900))
+   return route.fulfill({json:response==='empty'?{}:{count:15,week:'practice',status:'ok'}})
+ })
+ await probe.goto(base)
+ await probe.getByText(/비어 있어요/).waitFor()
+ response='fail'
+ await probe.click('#retry')
+ await probe.getByText(/불러오지 못했어요/).waitFor()
+ response='slow'
+ await probe.click('#retry')
+ await probe.getByText(/늦어져요/).waitFor()
+ await probe.locator('#health').waitFor({state:'hidden'})
+ await probe.close()
  for(const width of [1366,390,320,768]){
   const page=await browser.newPage({viewport:{width,height:width>1000?768:844},permissions:['clipboard-read','clipboard-write']})
   const errors=[]
@@ -56,6 +74,16 @@ try{
   await page.click('#share')
   const url=(await page.evaluate(()=>navigator.clipboard.readText())).split(' ').pop()
   assert.ok(url.includes('beat=28&w=practice'))
+  await page.click('#invite')
+  const challenge=(await page.evaluate(()=>navigator.clipboard.readText())).split(' ').pop()
+  assert.ok(challenge.includes('rescue=012345&w=practice'))
+  await page.goto(challenge)
+  assert.match(await page.innerText('#intro'),/58점/)
+  await choose(0)
+  await choose(1)
+  assert.match(await page.innerText('#hint'),/같은 짝/)
+  await choose(2)
+  assert.ok(await page.isVisible('#again'))
   await page.goto(url)
   assert.match(await page.innerText('#status'),/28점/)
   await page.click('#duo')

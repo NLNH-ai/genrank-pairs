@@ -1,14 +1,29 @@
 import {score,solve,pick,bestExchange,lockPair} from '../src/game.mjs'
+import {opening,exchange as swapCards,readChallenge} from '../src/rescue.mjs'
 const byId=id=>document.getElementById(id)
-const {board,topic,week,round,id,date}=JSON.parse(byId('data').textContent)
+const {board,topic,week,round,id,date,traps}=JSON.parse(byId('data').textContent)
 const cards=[...document.querySelectorAll('.card')]
 const query=new URLSearchParams(location.search)
 const target=Number(query.get('beat'))
-const initial=()=>({pairs:[],first:null})
+const strongest=lockPair(board)
+const shared=query.get('w')===week&&readChallenge(board,query.get('rescue'))
+const mission=shared?opening(board,shared):traps?opening(board,strongest.pairs):null
+let rescue=!!mission&&query.get('mode')!=='duo'
+const intro=byId('intro').cloneNode(true)
+const heading=byId('challenge').textContent
+const initial=()=>({pairs:rescue?mission.pairs:[],first:null})
 let state=initial(), result, comparing=false, audio
 let duo=query.get('mode')==='duo', saved=[], player=0, swapped=false
 let pinned=false
-const strongest=lockPair(board)
+function modeTitle(){
+ byId('rescue').hidden=!mission
+ byId('rescue').setAttribute('aria-pressed',rescue)
+ if(byId('finding'))byId('finding').hidden=!rescue||!!result
+ if(!mission)return
+ byId('challenge').textContent=rescue?(shared?'친구의 한 수 도전장':heading):'AI가 같이 말한 짝은?'
+ if(rescue&&!shared)byId('intro').replaceChildren(...intro.cloneNode(true).childNodes)
+ else byId('intro').textContent=rescue?'친구가 남긴 '+mission.start+'점 조합에서 두 장을 바꿔 '+mission.goal+'점을 만드세요.':'같은 AI 답변에 자주 나온 두 이름을 눌러 세 쌍을 완성하세요.'
+}
 const stampLinks=[...document.querySelectorAll('.stamps a')]
 function updateStamps(mark=false){
  let done=0
@@ -81,7 +96,7 @@ function renderLab(pairs,exchange){
  }
 }
 function renderDuel(){
- byId('solo').setAttribute('aria-pressed',!duo)
+ byId('solo').setAttribute('aria-pressed',!duo&&!rescue)
  byId('duo').setAttribute('aria-pressed',duo)
  byId('turn').textContent=!duo?'15가지 조합 중 1위에 도전!':result?'두 사람의 결과':saved.length?'두 번째 사람 차례':'첫 번째 사람 차례'
  byId('players').hidden=!duo||!result
@@ -102,6 +117,7 @@ function renderDuel(){
  byId('status').textContent=pinned?'가장 센 짝 고정':comparing?'최고 조합':(player+1)+'번의 '+(swapped?'교환 실험':'조합 · 15가지 중 '+result.rank+'위')
 }
 function render(){
+ modeTitle()
  const exchange=result&&bestExchange(board,state.pairs)
  const pairs=pinned?strongest.pairs:comparing?result.optimal:swapped?exchange.next:state.pairs
  const ready=pairs.length===3
@@ -120,7 +136,7 @@ function render(){
  ready?'세 쌍 완성! 점수를 확인하세요.':state.first!==null?board.names[state.first]+'의 짝을 골라 주세요':
  ['첫 번째','두 번째','마지막'][pairs.length]+' 짝을 골라 주세요'
  byId('check').disabled=!ready
- byId('check').hidden=!!result
+ byId('check').hidden=!!result||rescue
  byId('after').hidden=!result
  byId('reset').disabled=!pairs.length&&state.first===null
  byId('receiptTitle').textContent=comparing?'최고 조합 영수증':swapped?'교환 영수증':'내 짝꿍 영수증'
@@ -132,10 +148,10 @@ function render(){
   const pair=pairs[i]
   const li=line('li','')
   li.dataset.pair=pair?i+1:0
-  li.append(line('b',chips[i]),line('span',pair?pair.map(j=>board.names[j]).join(' + '):'짝을 기다려요'),line('em',pair&&result?score(board,[pair])+'점':'—'))
+  li.append(line('b',chips[i]),line('span',pair?pair.map(j=>board.names[j]).join(' + '):'짝을 기다려요'),line('em',pair&&(result||rescue)?score(board,[pair])+'점':'—'))
   byId('pairs').append(li)
  }
- byId('total').replaceChildren(line('span',result?'합계':'공동 언급 1회당 1점'),line('b',result?score(board,pairs)+'점':'? 점'))
+ byId('total').replaceChildren(line('span',result?'합계':'공동 언급 1회당 1점'),line('b',result||rescue?score(board,pairs)+'점':'? 점'))
  byId('insight').hidden=!result
  if(result){
    const [a,b]=pairs.slice().sort((p,q)=>score(board,[q])-score(board,[p]))[0]
@@ -144,6 +160,19 @@ function render(){
  byId('compare').textContent=comparing?'내 조합으로 돌아가기':'최고 조합 보기  +'+((result?.best-result?.mine)||0)+'점'
  byId('compare').hidden=result?.rank===1
  renderDuel()
+ byId('invite').hidden=!result||(!exchange&&!rescue)
+ byId('again').hidden=!rescue
+ byId('invite').textContent=rescue?'이 문제로 친구에게 도전':'내 조합으로 뒤집기 출제'
+ if(rescue){
+   const {start,goal}=mission
+   byId('turn').textContent=start+' → '+goal+'점'
+   if(!comparing&&!pinned&&!swapped){
+     const won=result?.mine===goal
+     byId('receiptTitle').textContent=!result?'교환 전 영수증':won?'뒤집기 성공!':'다시 도전해 볼까요?'
+     byId('status').textContent=result?start+' → '+result.mine+'점 · '+(won?'목표 달성!':'목표 '+goal+'점'):'두 장만 바꿔 +'+(goal-start)+'점에 도전!'
+     byId('hint').textContent=result?(won?'성공! '+goal+'점 완성':result.mine+'점! 다시 골라 보세요'):state.first===null?'다른 색 두 장을 눌러 '+goal+'점 만들기':'다른 색 한 장을 더 눌러요'
+   }
+ }
  if(pinned){
    byId('hint').textContent='①번 짝을 고정한 최고 조합이에요'
    if(!duo)byId('receiptTitle').textContent='한 쌍 고정 영수증'
@@ -157,6 +186,21 @@ function render(){
 }
 cards.forEach((c,i)=>c.addEventListener('click',()=>{
  if(result)return
+ if(rescue){
+   const first=state.first
+   if(first===null||first===i)state.first=first===null?i:null
+   else{
+     const pairs=swapCards(state.pairs,first,i)
+     if(!pairs){byId('hint').textContent='같은 짝이에요. 다른 색을 골라요';return}
+     state={first:null,pairs}
+     result=solve(board,pairs)
+     if(result.mine===mission.goal)updateStamps(true)
+   }
+   tone(result?740:490)
+   render()
+   if(result&&innerWidth<=760)document.querySelector('.receipt').scrollIntoView({block:'start'})
+   return
+ }
  state=pick(state,i)
  tone(380+state.pairs.length*140+(state.first===null?0:60))
  render()
@@ -175,9 +219,14 @@ function reset(clearPlayers=false){
  cards[0].focus({preventScroll:true})
 }
 byId('reset').onclick=()=>reset()
-for(const mode of ['solo','duo']){
+byId('again').onclick=()=>{
+ reset()
+ byId('challenge').scrollIntoView({block:'start'})
+}
+for(const mode of ['solo','duo','rescue']){
  byId(mode).onclick=()=>{
-   if(duo===(mode==='duo'))return
+   if(duo===(mode==='duo')&&rescue===(mode==='rescue'))return
+   rescue=mode==='rescue'
    duo=mode==='duo'
    reset(true)
  }
@@ -257,6 +306,27 @@ byId('save').onclick=async()=>{
  a.href=image.toDataURL('image/png');a.download='짝꿍문구-'+id+'-'+(round+1)+'.png';a.click()
 }
 byId('help').onclick=()=>byId('guide').showModal()
+async function checkMeasurement(){
+ const panel=byId('health'),retry=byId('retry')
+ const show=message=>{
+   panel.hidden=!message
+   panel.querySelector('span').textContent=message?message+' · '+date+' 문제로 계속할 수 있어요.':''
+ }
+ retry.disabled=true
+ const controller=new AbortController()
+ const slow=setTimeout(()=>show('측정 정보 확인이 늦어져요'),1500)
+ const timeout=setTimeout(()=>controller.abort(),6500)
+ try{
+   const response=await fetch('measurement.txt',{cache:'no-store',signal:controller.signal})
+   if(!response.ok)throw Error()
+   const info=await response.json()
+   const reason={ok:'',empty:'GenRank 새 측정 결과가 없어요',slow:'GenRank 응답이 늦어 이전 판을 열었어요',failed:'GenRank 갱신에 실패했어요'}
+   show(!info?.count||!info.week?'측정 정보가 비어 있어요':info.week!==week?'다른 주의 문제예요. 새로고침해 주세요':reason[info.status]??'측정 상태를 알 수 없어요')
+ }catch{show('측정 정보를 불러오지 못했어요')}
+ finally{clearTimeout(slow);clearTimeout(timeout);retry.disabled=false}
+}
+byId('retry').onclick=checkMeasurement
+if(location.protocol!=='file:')checkMeasurement()
 byId('close').onclick=()=>byId('guide').close()
 byId('sound').onclick=async()=>{
  if(audio){await audio.close();audio=null}
@@ -264,14 +334,17 @@ byId('sound').onclick=async()=>{
  byId('sound').textContent=audio?'소리 켬':'소리 끔'
  byId('sound').setAttribute('aria-pressed',!!audio)
 }
-byId('share').onclick=async()=>{
+byId('share').onclick=()=>sendChallenge(false)
+byId('invite').onclick=()=>sendChallenge(true)
+async function sendChallenge(invite){
  if(location.protocol==='file:'){
    byId('message').textContent='오프라인에서는 도전장 이미지를 저장해 보내세요.'
    return
  }
  const link=new URL(id+'-'+(round+1)+'.html',location.href)
- link.search=new URLSearchParams({beat:result.mine,w:week})
- const text='짝꿍문구 '+topic+' '+(round+1)+'탄에서 '+result.mine+'점! 내 기록을 넘을 수 있을까?'
+ const puzzle=invite&&(rescue?mission:opening(board,state.pairs))
+ link.search=new URLSearchParams(puzzle?{rescue:puzzle.pairs.flat().join(''),w:week}:{beat:result.mine,w:week})
+ const text=puzzle?'짝꿍문구 · 두 장만 바꿔 '+puzzle.start+'점을 '+puzzle.goal+'점으로 만들 수 있을까?':'짝꿍문구 '+topic+' '+(round+1)+'탄에서 '+result.mine+'점! 내 기록을 넘을 수 있을까?'
  const local=['localhost','127.0.0.1'].includes(link.hostname)
  try{
    if(navigator.share&&!local)await navigator.share({title:'짝꿍문구',text,url:link.href})

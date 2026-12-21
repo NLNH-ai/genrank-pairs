@@ -4,6 +4,20 @@ export const categories = {
   film:['한국 영화','content-film-korean'],
   play:['보드게임','products-baby-boardgames']
 }
+export async function preparePacks(key,cache,request=fetch){
+  try{return {packs:await fetchPacks(key,cache,request),status:'ok'}}
+  catch(error){
+    const status=/지연/.test(error.message)?'slow':/없습니다|적습니다|부족합니다/.test(error.message)?'empty':'failed'
+    if(!key?.startsWith('grk_')||/API 오류 40[13]/.test(error.message)||!Object.keys(categories).every(id=>{
+      const pack=cache?.[id]
+      return pack?.version===3&&pack.slug===categories[id][1]&&pack.week===cache.food.week&&
+        /^\d{4}-\d\d-\d\d$/.test(pack.week)&&pack.boards?.length&&pack.boards.every(b=>
+          b.names?.length===6&&b.weights?.length===6&&b.weights.every(row=>row.length===6&&
+            row.every(x=>Number.isSafeInteger(x)&&x>=0)))
+    }))throw error
+    return {packs:Object.fromEntries(Object.keys(categories).map(id=>[id,cache[id]])),status}
+  }
+}
 export async function fetchPacks(key, cache={}, request=fetch) {
   if (!key?.startsWith('grk_')) throw Error('GENRANK_API_KEY가 필요합니다. 연습판은 npm run dev로 실행하세요.')
   async function api(path) {

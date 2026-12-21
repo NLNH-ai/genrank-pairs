@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import sharp from 'sharp'
 import {categories} from '../src/api.mjs'
-import {lockPair,solve} from '../src/game.mjs'
+import {lockPair,solve,bestExchange} from '../src/game.mjs'
 
 const key=process.env.GENRANK_API_KEY
 delete process.env.GENRANK_API_KEY
@@ -59,6 +59,23 @@ try{
  page.on('pageerror',err=>errors.push(err.message))
  for(const width of [360,1366]){
   await page.setViewportSize({width,height:850})
+  await page.goto(pathToFileURL('live/index.html').href)
+  await page.evaluate(()=>document.fonts.ready)
+  const data=JSON.parse(await page.textContent('#data'))
+  if(data.traps){
+   const {pairs,ceiling}=lockPair(data.board)
+   const {a,b,gain}=bestExchange(data.board,pairs)
+   assert.equal(await page.innerText('#total b'),ceiling+'점')
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   await sharp(await page.screenshot({fullPage:true})).resize(Math.min(width,1050)).toFile('test-results/home'+width+'.png')
+   for(const i of [a,b])await page.locator('.card').nth(i).click()
+   assert.equal(await page.innerText('#total b'),(ceiling+gain)+'점')
+   assert.match(await page.innerText('#receiptTitle'),/성공/)
+   await page.click('#again')
+   assert.equal(await page.innerText('#total b'),ceiling+'점')
+   await page.click('#solo')
+   assert.equal(await page.innerText('#total b'),'? 점')
+  }
   for(const {path,board} of views){
    await page.goto(pathToFileURL('live/'+path).href)
    await page.evaluate(()=>document.fonts.ready)

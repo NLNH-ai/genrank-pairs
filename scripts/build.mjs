@@ -1,9 +1,10 @@
 import {cp,copyFile,mkdir,readFile,writeFile} from 'node:fs/promises'
 import sharp from 'sharp'
 import {build as bundle} from 'esbuild'
-import {categories,fetchPacks} from '../src/api.mjs'
+import {categories,preparePacks} from '../src/api.mjs'
 import {examples} from './practice.mjs'
 import {page} from './page.mjs'
+import {spotlight,discovery} from '../src/rescue.mjs'
 import {icon,mascot} from './art.mjs'
 
 const practice=process.argv.includes('--practice')
@@ -11,17 +12,21 @@ const local=process.argv.includes('--live')
 const out=practice?'preview':local?'live':'dist'
 const origin=practice||local?'http://127.0.0.1:4717':process.env.SITE_URL?.replace(/\/+$/,'')
 async function build(){
- let packs
+ let packs,status='ok'
  if(practice) packs=examples()
  else{
    const cache=await readFile('.cache/packs.json','utf8').then(JSON.parse).catch(()=>({}))
    if(!process.env.GENRANK_API_KEY)throw Error('GenRank 키가 필요합니다. 연습판은 npm run practice로 만드세요.')
    if(!local&&!/^https:\/\/[a-z0-9.-]+(\/[a-zA-Z0-9_-]+)*$/.test(origin))throw Error('SITE_URL에 실제 https 배포 주소를 지정하세요.')
-   packs=await fetchPacks(process.env.GENRANK_API_KEY,cache)
+   const prepared=await preparePacks(process.env.GENRANK_API_KEY,cache)
+   packs=prepared.packs
+   status=prepared.status
+   if(status!=='ok')console.warn('이전 측정 사용',status,packs.food.week)
    await mkdir('.cache',{recursive:true})
    await writeFile('.cache/packs.json',JSON.stringify(packs))
  }
  await mkdir(out,{recursive:true})
+ await writeFile(out+'/measurement.txt',JSON.stringify({week:packs.food.week,status,count:Object.values(packs).reduce((n,p)=>n+p.boards.length,0)}))
  await copyFile('public/style.css',out+'/style.css')
  if(!practice&&!local){
    await copyFile('media/demo.mp4',out+'/demo.mp4')
@@ -50,9 +55,13 @@ async function build(){
    <svg x="650" y="355" width="260" height="250">${mascot(0)}</svg><svg x="878" y="324" width="261" height="262">${mascot(2)}</svg></svg>`
    await sharp(Buffer.from(share)).png().toFile(out+'/share-'+id+'.png')
  }
- await copyFile(out+'/food-1.html',out+'/index.html')
+ const {index,traps}=spotlight(packs.food.boards)
+ if(!practice&&discovery(packs.food.boards[index]).oneStep){
+   paths.unshift('')
+   await writeFile(out+'/index.html',page({id:'food',pack:packs.food,round:index,origin,traps}))
+ }else await copyFile(out+'/food-1.html',out+'/index.html')
  await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+origin+'/'+p+'</loc></url>').join('')+'</urlset>')
  await writeFile(out+'/robots.txt',practice||local?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')
- console.log(paths.length+' puzzles · '+out+' · '+packs.food.week)
+ console.log(paths.filter(Boolean).length+' puzzles · '+out+' · '+packs.food.week)
 }
 build().catch(error=>{console.error('빌드 중단 — '+error.message);process.exitCode=1})

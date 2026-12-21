@@ -1,15 +1,17 @@
 import {categories} from '../src/api.mjs'
 import {mascot} from './art.mjs'
+import {discovery} from '../src/rescue.mjs'
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-export function page({id,pack,round,origin}){
+export function page({id,pack,round,origin,traps=0}){
  const [topic,slug]=categories[id], board=pack.boards[round]
  const demo=pack.week==='practice'
  const source='https://www.genrank.com/ko-kr/c/'+slug
- const title=`짝꿍문구 · ${topic} ${round+1}탄 | AI가 함께 말한 짝을 찾아요`
+ const {locked,gain,best}=discovery(board)
+ const title=traps?`짝꿍문구 | 가장 센 짝이 ${gain}점 손해? 한 수 뒤집기`:`짝꿍문구 · ${topic} ${round+1}탄 | AI가 함께 말한 짝을 찾아요`
  const count=pack.boards.length
  const date=demo?'연습용 가상 데이터':pack.from+' ~ '+pack.week+' 시작 주'
  const href=(cat,i)=>cat+'-'+(i+1)+'.html'
- const appData={board,week:pack.week,topic,id,round,date,source}
+ const appData={board,week:pack.week,topic,id,round,date,source,traps}
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>${title}</title><meta name="description" content="${escape(board.names.join(', '))}. 스티커 여섯 장을 세 쌍으로 묶어 최고 점수에 도전하세요.">
@@ -17,21 +19,22 @@ export function page({id,pack,round,origin}){
  <meta property="og:title" content="${title}"><meta property="og:description" content="같은 AI 답변에서 자주 만난 두 이름을 찾아 15가지 조합 중 1등에 도전하세요.">
  <meta property="og:image" content="${origin}/share-${id}.png">
  <meta name="theme-color" content="#fff8df">
- ${demo||origin.startsWith('http:')?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${origin}/${href(id,round)}">`}
+ ${demo||origin.startsWith('http:')?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${origin}/${traps?'':href(id,round)}">`}
  </head><body>
  <header><div class="wrap"><a href="index.html" class="logo">${mascot(2)}짝꿍문구</a>
  <div class="tools">${demo?'<span class="practice">연습판</span>':''}<button id="sound" aria-pressed="false" aria-label="효과음">소리 끔</button><button id="help">게임 방법</button></div></div></header>
+ <div class="wrap" id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main class="wrap">
  <section class="desk" aria-labelledby="challenge">
- <div class="headline"><h1 id="challenge">AI가 같이 말한 짝은?</h1>
- <p>같은 AI 답변에 자주 나온 두 이름을 눌러 세 쌍을 완성하세요.</p>
+ <div class="headline"><h1 id="challenge">${traps?'가장 센 짝이 '+gain+'점 손해?':'AI가 같이 말한 짝은?'}</h1>
+ <p id="intro">${traps?`AI 답변에 가장 자주 함께 나온 ${locked.pair.map(i=>escape(board.names[i])).join('·')}(${locked.value}건).<br>이 짝을 고정하면 3가지 중 최고 <mark>${locked.pairs.map(([a,b])=>board.weights[a][b]).join(' + ')} = ${locked.ceiling}점</mark>, 전체 15가지 중 최고 <mark>${best}점</mark>!`:'같은 AI 답변에 자주 나온 두 이름을 눌러 세 쌍을 완성하세요.'}</p>
  ${demo?'':`<a class="source" target="_blank" rel="noopener" href="${source}">출처: GenRank.com ↗ · ${date} · 4주</a>`}</div>
- <div class="modes" role="group" aria-label="인원 선택"><button id="solo" aria-pressed="true">혼자 풀기</button>
+ <div class="modes" role="group" aria-label="게임 선택"><button id="rescue" aria-pressed="${!!traps}" ${traps?'':'hidden'}>한 수 뒤집기</button><button id="solo" aria-pressed="${!traps}">혼자 풀기</button>
  <button id="duo" aria-pressed="false">둘이 대결</button><span id="turn">15가지 조합 중 1위에 도전!</span></div>
  <nav aria-label="문제 주제">${Object.keys(categories).map(c=>`<a ${c===id?'aria-current="page"':''} href="${href(c,0)}">${categories[c][0]}</a>`).join('')}<span>${round+1} / ${count}판</span></nav>
  <div class="album">
  <div class="board">${board.names.map((name,i)=>`<button type="button" class="card" aria-pressed="false" aria-label="${escape(name)}"><span class="sticker">${mascot(i)}<strong class="${name.length>10?'long':''}">${escape(name)}</strong></span><small></small></button>`).join('')}</div>
- <div class="controls"><span id="hint" role="status">첫 번째 짝을 골라 주세요</span><button id="reset" disabled>↺ 다시 고르기</button></div>
+ <div class="controls"><span id="hint" role="status">${traps?'서로 다른 색의 두 장을 바꿔 보세요':'첫 번째 짝을 골라 주세요'}</span><button id="reset" disabled>↺ 다시 고르기</button></div>
  </div>
  <div class="stamps" aria-label="이번 주 문제 선택"><span>${demo?'연습':'이번 주'} 도장</span>
  ${pack.boards.map((_,i)=>`<a href="${href(id,i)}" aria-label="${i+1}탄" ${i===round?'aria-current="page"':''}>${i+1}</a>`).join('')}
@@ -52,8 +55,11 @@ export function page({id,pack,round,origin}){
  <ol id="pairs"></ol>
  <div id="total"></div>
  <p id="insight" hidden></p>
+ ${traps?`<section id="finding"><b>이번 주 외식 ${count}판 중 ${traps}판</b><p>가장 센 짝 하나를 지키면 전체 최고점을 놓쳐요. 나머지 두 쌍에 어떤 이름이 남는지 살펴보세요.</p><a href="food-1.html">첫 판부터 직접 확인하기 ↗</a></section>`:''}
  <button class="main" id="check" disabled>점수 확인하기</button>
  <div id="after" hidden>
+ <button id="again" hidden>↺ 같은 문제 다시 풀기</button>
+ <button class="main" id="invite" hidden>친구에게 두 장 바꾸기 출제</button>
  <button class="main" id="compare">최고 조합 보기</button>
  <div class="actions"><button id="share">친구에게 도전장</button><a href="${round+1<count?href(id,round+1):href(({food:'film',film:'play',play:'food'})[id],0)}">다음 문제 ›</a></div>
  <button id="save">도전장 이미지 저장</button>
@@ -71,6 +77,7 @@ export function page({id,pack,round,origin}){
  <p>첫 번째 조합을 가렸어요. 휴대폰을 친구에게 건네고, 같은 여섯 장을 새로 맞춰 보세요.</p>
  <button id="take" class="main">두 번째 사람 시작</button></dialog>
  <dialog id="guide"><button id="close" aria-label="닫기">×</button><h2>짝꿍문구 이용법</h2>
+ <p>한 수 뒤집기에서는 이미 색으로 묶인 세 쌍에서 서로 다른 색의 두 장을 눌러 자리를 바꾸세요. 한 번의 교환으로 목표 점수를 만들면 성공!</p>
  <p>① 두 이름이 같은 AI 답변에 얼마나 자주 나왔을지 생각하며 세 쌍을 만드세요. 묶은 스티커를 누르면 짝이 풀려요.</p>
  <p>② 공동 언급 답변 한 건에 1점. 세 쌍의 점수를 합쳐 가능한 15가지 조합과 비교해요. 같은 답변에 두 쌍이 들어가면 각각 1점이에요.</p>
  <p>③ 점수를 확인하면 가장 좋은 짝을 볼 수 있어요. 도전장을 보내 같은 문제를 친구와 겨뤄 보세요.</p>
