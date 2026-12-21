@@ -1,0 +1,53 @@
+import {cp,copyFile,mkdir,readFile,writeFile} from 'node:fs/promises'
+import sharp from 'sharp'
+import {build as bundle} from 'esbuild'
+import {categories,fetchPacks} from '../src/api.mjs'
+import {examples} from './practice.mjs'
+import {page} from './page.mjs'
+import {icon,mascot} from './art.mjs'
+
+const practice=process.argv.includes('--practice')
+const out=practice?'preview':'dist'
+const origin=practice?'http://127.0.0.1:4717':process.env.SITE_URL?.replace(/\/+$/,'')
+async function build(){
+ let packs
+ if(practice) packs=examples()
+ else{
+   const cache=await readFile('.cache/packs.json','utf8').then(JSON.parse).catch(()=>({}))
+   if(!process.env.GENRANK_API_KEY)throw Error('GenRank 키가 필요합니다. 연습판은 npm run practice로 만드세요.')
+   if(!/^https:\/\/[a-z0-9.-]+(\/[a-zA-Z0-9_-]+)*$/.test(origin))throw Error('SITE_URL에 실제 https 배포 주소를 지정하세요.')
+   packs=await fetchPacks(process.env.GENRANK_API_KEY,cache)
+   await mkdir('.cache',{recursive:true})
+   await writeFile('.cache/packs.json',JSON.stringify(packs))
+ }
+ await mkdir(out,{recursive:true})
+ await copyFile('public/style.css',out+'/style.css')
+ await bundle({entryPoints:['public/app.mjs'],outfile:out+'/game.js',bundle:true,format:'iife',target:'es2020'})
+ const font='node_modules/@fontsource/black-han-sans'
+ await mkdir(out+'/type',{recursive:true})
+ await Promise.all(['400.css','LICENSE','files'].map(f=>cp(font+'/'+f,out+'/type/'+f,{recursive:true})))
+ await writeFile(out+'/flower.svg',icon)
+ const paths=[]
+ for(const [id,pack] of Object.entries(packs)){
+   for(const [round] of pack.boards.entries()){
+     const file=id+'-'+(round+1)+'.html'
+     paths.push(file)
+     await writeFile(out+'/'+file,page({id,pack,round,origin}))
+   }
+   const share=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+   <rect width="1200" height="630" fill="#00614f"/>
+   <g font-family="Malgun Gothic, Noto Sans CJK KR, sans-serif" font-weight="bold">
+   <text x="72" y="130" font-size="62" fill="#ffda4c">짝꿍문구 · ${categories[id][0]}</text>
+   <text x="70" y="265" font-size="90" fill="white">AI가 같이 말한 짝은?</text>
+   <text x="73" y="367" font-size="42" fill="white">스티커 6장으로 최고의 짝을 찾아요</text>
+   <text x="74" y="548" font-size="29" fill="white">${practice?'연습용 가상 데이터':'출처: GenRank.com'}</text>
+   </g>
+   <svg x="650" y="355" width="260" height="250">${mascot(0)}</svg><svg x="878" y="324" width="261" height="262">${mascot(2)}</svg></svg>`
+   await sharp(Buffer.from(share)).png().toFile(out+'/share-'+id+'.png')
+ }
+ await copyFile(out+'/food-1.html',out+'/index.html')
+ await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+origin+'/'+p+'</loc></url>').join('')+'</urlset>')
+ await writeFile(out+'/robots.txt',practice?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')
+ console.log(paths.length+' puzzles · '+out+' · '+packs.food.week)
+}
+build().catch(error=>{console.error('빌드 중단 — '+error.message);process.exitCode=1})

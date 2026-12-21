@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "node scripts/build.mjs --practice && node scripts/serve.mjs preview",
     "build": "node --env-file-if-exists=.env.local scripts/build.mjs",
@@ -12,6 +14,12 @@
     "test": "node --test --experimental-test-coverage --test-coverage-include=src/*.mjs tests/*.test.mjs",
     "test:ui": "npm run practice && node tests/flow.mjs"
   },
-  "dependencies": { "@fontsource/black-han-sans": "5.3.1" },
-  "devDependencies": { "playwright": "1.66.0" }
+  "dependencies": {
+    "@fontsource/black-han-sans": "5.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "1.66.0",
+    "sharp": "^0.35.6"
+  }
 }
