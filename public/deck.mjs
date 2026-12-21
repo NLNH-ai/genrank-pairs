@@ -1,4 +1,5 @@
 import {deal} from '../src/deck.mjs'
+import './write.mjs'
 import {monitor} from './health.mjs'
 const $=id=>document.getElementById(id)
 const {cards,theme,week,active}=JSON.parse($('deck').textContent)

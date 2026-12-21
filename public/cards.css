@@ -101,6 +101,30 @@ dialog::backdrop{background:#162921ad}
  #round .word{font-size:30px;padding:12px 0}
  #round .card{padding-block:23px}
 }
+#write{background:repeating-linear-gradient(#fffef7 0 31px,#dbe5de 31px 32px);margin:17px 0 8px;padding:15px;box-shadow:3px 4px var(--ink);transform:rotate(-.4deg)}
+#write input{width:100%;display:block;margin-top:8px}
+#write [hidden]{display:none!important}
+#write .start{margin-top:8px;font-size:20px;padding:11px}
+#write small{display:block;font-size:12px;color:#57504c;margin-top:8px}
+#diary{margin:12px 0;display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;color:var(--green)}
+#dailyLink{justify-self:start;text-decoration:underline;font-weight:800}
+#dates{display:flex;grid-column:1/-1;justify-content:space-between;gap:5px}
+#dates span{border-radius:100%;border:1px dashed;display:grid;width:33px;height:33px;place-items:center;font-size:13px}
+#dates .stamped{background:#ffe098;border:3px double;color:var(--red);font-size:19px}
+#begin{background:var(--green);margin-top:6px;font-size:18px;padding:12px}
+.envelope{max-width:460px;margin-top:8vh}
+#clue{background:#fffefa;border:2px dashed var(--green);border-radius:10px;padding:24px;font-size:21px}
+@media(max-width:900px){
+ .cardSpace{order:0}
+ #write{order:1;margin-top:12px;padding:10px 12px}
+ #write label{font-size:13px}
+ #write input{margin-top:4px;padding:8px}
+ #write small{line-height:1.4}
+ #diary{order:2;margin:0 0 8px}
+ #begin,#saved,#retryMiss{order:3}
+ .pitch p{font-size:13px}
+ .cardSpace .word{font-size:21px}
+}
 @media print{
  @page{size:A4;margin:10mm}
  body{background:white;color:black;font-size:12pt}

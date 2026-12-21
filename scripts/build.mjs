@@ -72,8 +72,10 @@ async function build(){
    await writeFile(out+'/lunch.html',lunchPage(orders,origin))
    await bundle({entryPoints:['public/deck.mjs'],outfile:out+'/deck.js',bundle:true,format:'iife',target:'es2020'})
    await copyFile('public/cards.css',out+'/cards.css')
+   const sets={}
    for(const theme of ['film','play']){
      const deck=await makeDeck(theme,packs.food.week,process.env.GENRANK_API_KEY)
+     sets[theme]=deck
      for(const [i,card] of deck.cards.entries()){
        const name=theme+'-card-'+i
        const path=i?name+'.html':theme==='film'?'':'games.html'
@@ -85,6 +87,17 @@ async function build(){
    }
    const poster=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fcf3dc"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005a46"><text x="70" y="110" font-size="44">짝꿍문구 · LUNCH CLUB</text><text x="62" y="234" font-size="76" fill="#b92c1d">내 점심 짝꿍은 어떤 AI일까?</text></g>${[0,1,2].map(i=>snack(i).replace('<svg ',`<svg x="${80+360*i}" y="270" width="295" height="285" `)).join('')}</svg>`
    await sharp(Buffer.from(poster)).png().toFile(out+'/lunch.png')
+   paths.push('note.html')
+   await bundle({entryPoints:['public/note.mjs'],outfile:out+'/note.js',bundle:true,format:'iife',target:'es2020'})
+   await writeFile(out+'/note.html',`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+   <title>짝꿍문구 | 친구가 보낸 한 줄 쪽지</title><meta name="description" content="친구가 세 단어를 피해 작성한 한 줄 힌트로 정답을 추리하세요.">
+   <meta property="og:title" content="짝꿍문구 · 비밀 쪽지가 왔어요"><meta property="og:image" content="${origin}/flower.svg"><meta property="og:description" content="친구가 보낸 한 줄 힌트를 보고 정답을 맞혀 보세요.">
+   <link rel="canonical" href="${origin}/note.html"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="cards.css"></head>
+   <body><main class="envelope"><div class="badge" id="topic">짝꿍문구</div><h1>친구가 보낸<br><em>한 줄 쪽지</em></h1><p id="clue"></p>
+   <form id="guess" hidden><label for="answer">무엇을 설명했을까요?</label><div><input id="answer" maxlength="80" required><button class="ink">확인</button></div><button id="reveal" type="button">정답 공개</button></form>
+   <h2 role="status" id="reply"></h2><p id="rulesNote"></p><a href="index.html" class="start" id="back">나도 문제 내기 →</a>
+   <p>출처: <a href="https://www.genrank.com/ko-kr/">GenRank.com ↗</a> · ${sets.film.week} 시작 주</p></main>
+   <script type="application/json" id="sets">${JSON.stringify(sets).replaceAll('<','\\u003c')}</script><script src="note.js"></script></body></html>`)
  }
  await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+origin+'/'+p+'</loc></url>').join('')+'</urlset>')
  await writeFile(out+'/robots.txt',practice||local?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')

@@ -41,11 +41,16 @@ export function cardPage({week,cards,theme,count},origin,active=0){
  <header><a class="logo" href="index.html">${mascot(2)}짝꿍문구</a><button id="help">놀이 방법</button><button class="ink" id="paper">A4 인쇄</button></header>
  <div id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main><div id="setup"><section class="pitch">
- <div class="badge">말문이 막히는 60초 · ${label} 편</div>
- <h1>이 세 단어를 빼고<br><em>설명할 수 있어?</em></h1>
- <p>모임에서 한 명만 카드를 보고 말해요.<br>친구들은 60초 안에 정답을 맞혀요.</p>
+ <div class="badge">오늘의 금지어 쪽지 · ${label} 편</div>
+ <h1>이 세 단어 없이<br><em>친구가 맞힐까?</em></h1>
+ <p>친구에게 보낼 한 줄 힌트를 써 보세요.<br>이 카드의 AI 답변 ${card.total}개 중 ${card.covered}개에 금지어가 나왔어요.</p>
  <nav><a href="index.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a></nav>
- <button id="begin" class="start">카드 섞고 시작하기 →</button>
+ <form id="write"><label for="hint">나의 한 줄 쪽지</label><input id="hint" maxlength="80" required placeholder="정답과 금지어 없이 6자 이상"><button class="start">금지어 검사하고 봉인하기</button>
+ <output id="notice" role="status"></output><div id="sealActions" hidden><button type="button" class="ink" id="copyHint">친구에게 낼 링크 복사</button><button type="button" id="previewHint">미리 풀기</button></div>
+ <input id="manual" readonly aria-label="복사할 주소" hidden>
+ <small>기기에서 검사해요. 링크에 힌트가 포함되니 개인정보는 쓰지 마세요.</small></form>
+ <section id="diary"><a id="dailyLink" href="${filename(active)}">오늘의 카드</a><span id="streak"></span><div id="dates"></div></section>
+ <button id="begin" class="start">모임에서 60초 팀 대결 →</button>
  <button id="retryMiss" hidden></button><p id="saved"></p>
  </section>
  <section class="cardSpace"><div class="card"><div class="label">설명할 말 <small>NO. ${String(active+1).padStart(2,'0')}</small></div>
@@ -54,6 +59,7 @@ export function cardPage({week,cards,theme,count},origin,active=0){
  <div class="stamp">${mascot(theme==='film'?0:4)}</div></div>
  <div class="arrows"><a href="${filename((active+cards.length-1)%cards.length)}" aria-label="이전 카드">←</a>${active+1} / ${cards.length}장<a href="${filename((active+1)%cards.length)}" aria-label="다음 카드">→</a></div></section></div>
  <section id="lab"><small>금지어 실험실 · ${week} 시작 주</small>
+ <p>이 주제 ${cards.length}장 중 ${cards.filter(c=>c.covered===c.total).length}장은 세 단어만으로 해당 이름이 나온 답변을 하나도 빠짐없이 짚었어요. <a href="${site}c/${categories[theme][1]}">출처: GenRank.com ↗</a></p>
  <h2>AI 답변 ${card.total}개 중 <em id="coverage">${card.covered}개</em>에 걸려요.</h2>
  <p>${card.base<card.covered?'빈도순으로 고른 '+card.baseline.join(' · ')+'은 '+card.base+'개에만 들어 있어요. 겹치지 않는 답변까지 찾으면 '+card.covered+'개로 늘어요.':'이름이 나온 답변 전체에서 단어를 찾았어요. 같은 답변에 여러 단어가 있어도 한 번만 세요.'}</p>
  <div id="tokens">${card.terms.map((t,i)=>`<button data-i="${i}" aria-pressed="true">${t.word} · ${t.count}건</button>`).join('')}</div>
