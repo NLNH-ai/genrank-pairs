@@ -52,13 +52,39 @@
     return { first: null, pairs: [...pairs, [first, i]] };
   }
 
+  // src/rescue.mjs
+  function exchange(pairs, a, b) {
+    const i = pairs.findIndex((pair) => pair.includes(a));
+    const j = pairs.findIndex((pair) => pair.includes(b));
+    if (i < 0 || j < 0 || i === j) return null;
+    return pairs.map((pair) => pair.map((n) => n === a ? b : n === b ? a : n));
+  }
+  function readChallenge(board2, code) {
+    if (!/^[0-5]{6}$/.test(code) || new Set(code).size !== 6) return null;
+    const values = Array.from(code, Number);
+    const pairs = [values.slice(0, 2), values.slice(2, 4), values.slice(4, 6)];
+    return bestExchange(board2, pairs) ? pairs : null;
+  }
+  function opening(board2, pairs) {
+    const step = bestExchange(board2, pairs);
+    if (!step) return null;
+    const start = score(board2, pairs);
+    return { start, goal: start + step.gain, pairs };
+  }
+
   // public/app.mjs
   var byId = (id2) => document.getElementById(id2);
-  var { board, topic, week, round, id, date } = JSON.parse(byId("data").textContent);
+  var { board, topic, week, round, id, date, traps } = JSON.parse(byId("data").textContent);
   var cards = [...document.querySelectorAll(".card")];
   var query = new URLSearchParams(location.search);
   var target = Number(query.get("beat"));
-  var initial = () => ({ pairs: [], first: null });
+  var strongest = lockPair(board);
+  var shared = query.get("w") === week && readChallenge(board, query.get("rescue"));
+  var mission = shared ? opening(board, shared) : traps ? opening(board, strongest.pairs) : null;
+  var rescue = !!mission && query.get("mode") !== "duo";
+  var intro = byId("intro").cloneNode(true);
+  var heading = byId("challenge").textContent;
+  var initial = () => ({ pairs: rescue ? mission.pairs : [], first: null });
   var state = initial();
   var result;
   var comparing = false;
@@ -68,7 +94,15 @@
   var player = 0;
   var swapped = false;
   var pinned = false;
-  var strongest = lockPair(board);
+  function modeTitle() {
+    byId("rescue").hidden = !mission;
+    byId("rescue").setAttribute("aria-pressed", rescue);
+    if (byId("finding")) byId("finding").hidden = !rescue || !!result;
+    if (!mission) return;
+    byId("challenge").textContent = rescue ? shared ? "\uCE5C\uAD6C\uC758 \uD55C \uC218 \uB3C4\uC804\uC7A5" : heading : "AI\uAC00 \uAC19\uC774 \uB9D0\uD55C \uC9DD\uC740?";
+    if (rescue && !shared) byId("intro").replaceChildren(...intro.cloneNode(true).childNodes);
+    else byId("intro").textContent = rescue ? "\uCE5C\uAD6C\uAC00 \uB0A8\uAE34 " + mission.start + "\uC810 \uC870\uD569\uC5D0\uC11C \uB450 \uC7A5\uC744 \uBC14\uAFD4 " + mission.goal + "\uC810\uC744 \uB9CC\uB4DC\uC138\uC694." : "\uAC19\uC740 AI \uB2F5\uBCC0\uC5D0 \uC790\uC8FC \uB098\uC628 \uB450 \uC774\uB984\uC744 \uB20C\uB7EC \uC138 \uC30D\uC744 \uC644\uC131\uD558\uC138\uC694.";
+  }
   var stampLinks = [...document.querySelectorAll(".stamps a")];
   function updateStamps(mark = false) {
     let done = 0;
@@ -104,7 +138,7 @@
     el.textContent = text;
     return el;
   }
-  function renderLab(pairs, exchange) {
+  function renderLab(pairs, exchange2) {
     byId("lab").hidden = !result;
     if (!result) return;
     const name = (i) => board.names[i];
@@ -114,10 +148,10 @@
     byId("trapText").textContent = name(left) + " + " + name(right) + " (" + strongest.value + "\uC810)\uC744 \uACE0\uC815\uD558\uBA74 \uCD5C\uB300 " + strongest.ceiling + "\uC810. " + (gap ? "\uB450 \uC774\uB984\uC744 \uB530\uB85C \uBB36\uC73C\uBA74 \uCD5C\uACE0 " + result.best + "\uC810\uC774\uC5D0\uC694." : "\uC774\uB300\uB85C \uCD5C\uACE0 \uC810\uC218\uC5D0 \uB3C4\uB2EC\uD560 \uC218 \uC788\uC5B4\uC694.");
     byId("pin").textContent = pinned ? "\uC6D0\uB798 \uC870\uD569\uC73C\uB85C" : "\uACE0\uC815\uD55C \uC870\uD569 \uBCF4\uAE30";
     byId("pin").setAttribute("aria-pressed", pinned);
-    byId("swap").hidden = !exchange;
+    byId("swap").hidden = !exchange2;
     byId("swap").setAttribute("aria-pressed", swapped);
     byId("swap").textContent = swapped ? "\uC6D0\uB798 \uC870\uD569\uC73C\uB85C" : "\uAD50\uD658\uD574 \uBCF4\uAE30";
-    byId("swapText").textContent = exchange ? name(exchange.a) + " \u2194 " + name(exchange.b) + " \uAD50\uD658 \uC2DC " + result.mine + "\uC810\uC5D0\uC11C " + (result.mine + exchange.gain) + "\uC810\uC73C\uB85C \uC62C\uB77C\uC694." : result.rank === 1 ? "\uC774\uBBF8 \uCD5C\uACE0\uC758 \uC9DD\uC774\uC5D0\uC694. \uD55C \uC30D\uB3C4 \uBC14\uAFC0 \uD544\uC694\uAC00 \uC5C6\uC5B4\uC694." : "\uD55C \uBC88\uC758 \uAD50\uD658\uC73C\uB85C\uB294 \uC810\uC218\uAC00 \uC624\uB974\uC9C0 \uC54A\uC544\uC694. \uC138 \uC30D\uC744 \uBAA8\uB450 \uBC14\uAFD4 \uBCF4\uC138\uC694.";
+    byId("swapText").textContent = exchange2 ? name(exchange2.a) + " \u2194 " + name(exchange2.b) + " \uAD50\uD658 \uC2DC " + result.mine + "\uC810\uC5D0\uC11C " + (result.mine + exchange2.gain) + "\uC810\uC73C\uB85C \uC62C\uB77C\uC694." : result.rank === 1 ? "\uC774\uBBF8 \uCD5C\uACE0\uC758 \uC9DD\uC774\uC5D0\uC694. \uD55C \uC30D\uB3C4 \uBC14\uAFC0 \uD544\uC694\uAC00 \uC5C6\uC5B4\uC694." : "\uD55C \uBC88\uC758 \uAD50\uD658\uC73C\uB85C\uB294 \uC810\uC218\uAC00 \uC624\uB974\uC9C0 \uC54A\uC544\uC694. \uC138 \uC30D\uC744 \uBAA8\uB450 \uBC14\uAFD4 \uBCF4\uC138\uC694.";
     const list = byId("proofRows");
     list.replaceChildren();
     for (const [a, b] of pairs) {
@@ -143,7 +177,7 @@
     }
   }
   function renderDuel() {
-    byId("solo").setAttribute("aria-pressed", !duo);
+    byId("solo").setAttribute("aria-pressed", !duo && !rescue);
     byId("duo").setAttribute("aria-pressed", duo);
     byId("turn").textContent = !duo ? "15\uAC00\uC9C0 \uC870\uD569 \uC911 1\uC704\uC5D0 \uB3C4\uC804!" : result ? "\uB450 \uC0AC\uB78C\uC758 \uACB0\uACFC" : saved.length ? "\uB450 \uBC88\uC9F8 \uC0AC\uB78C \uCC28\uB840" : "\uCCAB \uBC88\uC9F8 \uC0AC\uB78C \uCC28\uB840";
     byId("players").hidden = !duo || !result;
@@ -164,8 +198,9 @@
     byId("status").textContent = pinned ? "\uAC00\uC7A5 \uC13C \uC9DD \uACE0\uC815" : comparing ? "\uCD5C\uACE0 \uC870\uD569" : player + 1 + "\uBC88\uC758 " + (swapped ? "\uAD50\uD658 \uC2E4\uD5D8" : "\uC870\uD569 \xB7 15\uAC00\uC9C0 \uC911 " + result.rank + "\uC704");
   }
   function render() {
-    const exchange = result && bestExchange(board, state.pairs);
-    const pairs = pinned ? strongest.pairs : comparing ? result.optimal : swapped ? exchange.next : state.pairs;
+    modeTitle();
+    const exchange2 = result && bestExchange(board, state.pairs);
+    const pairs = pinned ? strongest.pairs : comparing ? result.optimal : swapped ? exchange2.next : state.pairs;
     const ready = pairs.length === 3;
     const challenge = query.get("w") === week && query.has("beat") && Number.isSafeInteger(target) && target >= 0 && target <= solve(board).best;
     cards.forEach((card, i) => {
@@ -180,20 +215,20 @@
     });
     byId("hint").textContent = result ? comparing ? "\uCD5C\uACE0 \uC810\uC218 \uC870\uD569\uC744 \uBCF4\uACE0 \uC788\uC5B4\uC694" : swapped ? "\uB450 \uC7A5\uC744 \uB9DE\uBC14\uAFBC \uC870\uD569\uC774\uC5D0\uC694" : duo ? player + 1 + "\uBC88\uC774 \uACE0\uB978 \uC870\uD569\uC774\uC5D0\uC694" : "\uB0B4\uAC00 \uACE0\uB978 \uC870\uD569\uC774\uC5D0\uC694" : ready ? "\uC138 \uC30D \uC644\uC131! \uC810\uC218\uB97C \uD655\uC778\uD558\uC138\uC694." : state.first !== null ? board.names[state.first] + "\uC758 \uC9DD\uC744 \uACE8\uB77C \uC8FC\uC138\uC694" : ["\uCCAB \uBC88\uC9F8", "\uB450 \uBC88\uC9F8", "\uB9C8\uC9C0\uB9C9"][pairs.length] + " \uC9DD\uC744 \uACE8\uB77C \uC8FC\uC138\uC694";
     byId("check").disabled = !ready;
-    byId("check").hidden = !!result;
+    byId("check").hidden = !!result || rescue;
     byId("after").hidden = !result;
     byId("reset").disabled = !pairs.length && state.first === null;
     byId("receiptTitle").textContent = comparing ? "\uCD5C\uACE0 \uC870\uD569 \uC601\uC218\uC99D" : swapped ? "\uAD50\uD658 \uC601\uC218\uC99D" : "\uB0B4 \uC9DD\uAFCD \uC601\uC218\uC99D";
-    byId("status").textContent = swapped ? "\uAD50\uD658\uC73C\uB85C +" + exchange.gain + "\uC810" : comparing ? "\uB0B4 \uC810\uC218 " + result.mine + "\uC810 \u2192 \uCD5C\uACE0 " + result.best + "\uC810" : result ? (result.rank === 1 ? "\uCD5C\uACE0 \uC870\uD569\uC744 \uCC3E\uC558\uC5B4\uC694!" : "\uB0B4 \uC870\uD569\uC740 15\uAC00\uC9C0 \uC911 " + result.rank + "\uC704") + (challenge ? " \xB7 \uCE5C\uAD6C\uC640 " + (result.mine === target ? "\uB3D9\uC810" : result.mine > target ? "\uB300\uACB0 \uC2B9\uB9AC" : "\uB300\uACB0 \uD328\uBC30") : "") : challenge ? "\uCE5C\uAD6C\uC758 " + target + "\uC810\uC5D0 \uB3C4\uC804\uD558\uC138\uC694" : query.has("w") && week !== query.get("w") ? "\uCE21\uC815 \uC8FC\uAC00 \uBC14\uB00C\uC5B4 \uC0C8 \uBB38\uC81C\uB97C \uC5F4\uC5C8\uC5B4\uC694." : pairs.length + " / 3\uC30D \uC120\uD0DD";
+    byId("status").textContent = swapped ? "\uAD50\uD658\uC73C\uB85C +" + exchange2.gain + "\uC810" : comparing ? "\uB0B4 \uC810\uC218 " + result.mine + "\uC810 \u2192 \uCD5C\uACE0 " + result.best + "\uC810" : result ? (result.rank === 1 ? "\uCD5C\uACE0 \uC870\uD569\uC744 \uCC3E\uC558\uC5B4\uC694!" : "\uB0B4 \uC870\uD569\uC740 15\uAC00\uC9C0 \uC911 " + result.rank + "\uC704") + (challenge ? " \xB7 \uCE5C\uAD6C\uC640 " + (result.mine === target ? "\uB3D9\uC810" : result.mine > target ? "\uB300\uACB0 \uC2B9\uB9AC" : "\uB300\uACB0 \uD328\uBC30") : "") : challenge ? "\uCE5C\uAD6C\uC758 " + target + "\uC810\uC5D0 \uB3C4\uC804\uD558\uC138\uC694" : query.has("w") && week !== query.get("w") ? "\uCE21\uC815 \uC8FC\uAC00 \uBC14\uB00C\uC5B4 \uC0C8 \uBB38\uC81C\uB97C \uC5F4\uC5C8\uC5B4\uC694." : pairs.length + " / 3\uC30D \uC120\uD0DD";
     byId("pairs").replaceChildren();
     for (let i = 0; i < 3; i++) {
       const pair = pairs[i];
       const li = line("li", "");
       li.dataset.pair = pair ? i + 1 : 0;
-      li.append(line("b", chips[i]), line("span", pair ? pair.map((j) => board.names[j]).join(" + ") : "\uC9DD\uC744 \uAE30\uB2E4\uB824\uC694"), line("em", pair && result ? score(board, [pair]) + "\uC810" : "\u2014"));
+      li.append(line("b", chips[i]), line("span", pair ? pair.map((j) => board.names[j]).join(" + ") : "\uC9DD\uC744 \uAE30\uB2E4\uB824\uC694"), line("em", pair && (result || rescue) ? score(board, [pair]) + "\uC810" : "\u2014"));
       byId("pairs").append(li);
     }
-    byId("total").replaceChildren(line("span", result ? "\uD569\uACC4" : "\uACF5\uB3D9 \uC5B8\uAE09 1\uD68C\uB2F9 1\uC810"), line("b", result ? score(board, pairs) + "\uC810" : "? \uC810"));
+    byId("total").replaceChildren(line("span", result ? "\uD569\uACC4" : "\uACF5\uB3D9 \uC5B8\uAE09 1\uD68C\uB2F9 1\uC810"), line("b", result || rescue ? score(board, pairs) + "\uC810" : "? \uC810"));
     byId("insight").hidden = !result;
     if (result) {
       const [a, b] = pairs.slice().sort((p, q) => score(board, [q]) - score(board, [p]))[0];
@@ -202,6 +237,19 @@
     byId("compare").textContent = comparing ? "\uB0B4 \uC870\uD569\uC73C\uB85C \uB3CC\uC544\uAC00\uAE30" : "\uCD5C\uACE0 \uC870\uD569 \uBCF4\uAE30  +" + (result?.best - result?.mine || 0) + "\uC810";
     byId("compare").hidden = result?.rank === 1;
     renderDuel();
+    byId("invite").hidden = !result || !exchange2 && !rescue;
+    byId("again").hidden = !rescue;
+    byId("invite").textContent = rescue ? "\uC774 \uBB38\uC81C\uB85C \uCE5C\uAD6C\uC5D0\uAC8C \uB3C4\uC804" : "\uB0B4 \uC870\uD569\uC73C\uB85C \uB4A4\uC9D1\uAE30 \uCD9C\uC81C";
+    if (rescue) {
+      const { start, goal } = mission;
+      byId("turn").textContent = start + " \u2192 " + goal + "\uC810";
+      if (!comparing && !pinned && !swapped) {
+        const won = result?.mine === goal;
+        byId("receiptTitle").textContent = !result ? "\uAD50\uD658 \uC804 \uC601\uC218\uC99D" : won ? "\uB4A4\uC9D1\uAE30 \uC131\uACF5!" : "\uB2E4\uC2DC \uB3C4\uC804\uD574 \uBCFC\uAE4C\uC694?";
+        byId("status").textContent = result ? start + " \u2192 " + result.mine + "\uC810 \xB7 " + (won ? "\uBAA9\uD45C \uB2EC\uC131!" : "\uBAA9\uD45C " + goal + "\uC810") : "\uB450 \uC7A5\uB9CC \uBC14\uAFD4 +" + (goal - start) + "\uC810\uC5D0 \uB3C4\uC804!";
+        byId("hint").textContent = result ? won ? "\uC131\uACF5! " + goal + "\uC810 \uC644\uC131" : result.mine + "\uC810! \uB2E4\uC2DC \uACE8\uB77C \uBCF4\uC138\uC694" : state.first === null ? "\uB2E4\uB978 \uC0C9 \uB450 \uC7A5\uC744 \uB20C\uB7EC " + goal + "\uC810 \uB9CC\uB4E4\uAE30" : "\uB2E4\uB978 \uC0C9 \uD55C \uC7A5\uC744 \uB354 \uB20C\uB7EC\uC694";
+      }
+    }
     if (pinned) {
       byId("hint").textContent = "\u2460\uBC88 \uC9DD\uC744 \uACE0\uC815\uD55C \uCD5C\uACE0 \uC870\uD569\uC774\uC5D0\uC694";
       if (!duo) byId("receiptTitle").textContent = "\uD55C \uC30D \uACE0\uC815 \uC601\uC218\uC99D";
@@ -211,10 +259,28 @@
       byId("compare").hidden = false;
       byId("compare").textContent = "\uC804\uCCB4 \uCD5C\uACE0 \uC870\uD569 \uBCF4\uAE30";
     }
-    renderLab(pairs, exchange);
+    renderLab(pairs, exchange2);
   }
   cards.forEach((c, i) => c.addEventListener("click", () => {
     if (result) return;
+    if (rescue) {
+      const first = state.first;
+      if (first === null || first === i) state.first = first === null ? i : null;
+      else {
+        const pairs = exchange(state.pairs, first, i);
+        if (!pairs) {
+          byId("hint").textContent = "\uAC19\uC740 \uC9DD\uC774\uC5D0\uC694. \uB2E4\uB978 \uC0C9\uC744 \uACE8\uB77C\uC694";
+          return;
+        }
+        state = { first: null, pairs };
+        result = solve(board, pairs);
+        if (result.mine === mission.goal) updateStamps(true);
+      }
+      tone(result ? 740 : 490);
+      render();
+      if (result && innerWidth <= 760) document.querySelector(".receipt").scrollIntoView({ block: "start" });
+      return;
+    }
     state = pick(state, i);
     tone(380 + state.pairs.length * 140 + (state.first === null ? 0 : 60));
     render();
@@ -236,9 +302,14 @@
     cards[0].focus({ preventScroll: true });
   }
   byId("reset").onclick = () => reset();
-  for (const mode of ["solo", "duo"]) {
+  byId("again").onclick = () => {
+    reset();
+    byId("challenge").scrollIntoView({ block: "start" });
+  };
+  for (const mode of ["solo", "duo", "rescue"]) {
     byId(mode).onclick = () => {
-      if (duo === (mode === "duo")) return;
+      if (duo === (mode === "duo") && rescue === (mode === "rescue")) return;
+      rescue = mode === "rescue";
       duo = mode === "duo";
       reset(true);
     };
@@ -331,6 +402,32 @@
     a.click();
   };
   byId("help").onclick = () => byId("guide").showModal();
+  async function checkMeasurement() {
+    const panel = byId("health"), retry = byId("retry");
+    const show = (message) => {
+      panel.hidden = !message;
+      panel.querySelector("span").textContent = message ? message + " \xB7 " + date + " \uBB38\uC81C\uB85C \uACC4\uC18D\uD560 \uC218 \uC788\uC5B4\uC694." : "";
+    };
+    retry.disabled = true;
+    const controller = new AbortController();
+    const slow = setTimeout(() => show("\uCE21\uC815 \uC815\uBCF4 \uD655\uC778\uC774 \uB2A6\uC5B4\uC838\uC694"), 1500);
+    const timeout = setTimeout(() => controller.abort(), 6500);
+    try {
+      const response = await fetch("measurement.txt", { cache: "no-store", signal: controller.signal });
+      if (!response.ok) throw Error();
+      const info = await response.json();
+      const reason = { ok: "", empty: "GenRank \uC0C8 \uCE21\uC815 \uACB0\uACFC\uAC00 \uC5C6\uC5B4\uC694", slow: "GenRank \uC751\uB2F5\uC774 \uB2A6\uC5B4 \uC774\uC804 \uD310\uC744 \uC5F4\uC5C8\uC5B4\uC694", failed: "GenRank \uAC31\uC2E0\uC5D0 \uC2E4\uD328\uD588\uC5B4\uC694" };
+      show(!info?.count || !info.week ? "\uCE21\uC815 \uC815\uBCF4\uAC00 \uBE44\uC5B4 \uC788\uC5B4\uC694" : info.week !== week ? "\uB2E4\uB978 \uC8FC\uC758 \uBB38\uC81C\uC608\uC694. \uC0C8\uB85C\uACE0\uCE68\uD574 \uC8FC\uC138\uC694" : reason[info.status] ?? "\uCE21\uC815 \uC0C1\uD0DC\uB97C \uC54C \uC218 \uC5C6\uC5B4\uC694");
+    } catch {
+      show("\uCE21\uC815 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694");
+    } finally {
+      clearTimeout(slow);
+      clearTimeout(timeout);
+      retry.disabled = false;
+    }
+  }
+  byId("retry").onclick = checkMeasurement;
+  if (location.protocol !== "file:") checkMeasurement();
   byId("close").onclick = () => byId("guide").close();
   byId("sound").onclick = async () => {
     if (audio) {
@@ -343,14 +440,17 @@
     byId("sound").textContent = audio ? "\uC18C\uB9AC \uCF2C" : "\uC18C\uB9AC \uB054";
     byId("sound").setAttribute("aria-pressed", !!audio);
   };
-  byId("share").onclick = async () => {
+  byId("share").onclick = () => sendChallenge(false);
+  byId("invite").onclick = () => sendChallenge(true);
+  async function sendChallenge(invite) {
     if (location.protocol === "file:") {
       byId("message").textContent = "\uC624\uD504\uB77C\uC778\uC5D0\uC11C\uB294 \uB3C4\uC804\uC7A5 \uC774\uBBF8\uC9C0\uB97C \uC800\uC7A5\uD574 \uBCF4\uB0B4\uC138\uC694.";
       return;
     }
     const link = new URL(id + "-" + (round + 1) + ".html", location.href);
-    link.search = new URLSearchParams({ beat: result.mine, w: week });
-    const text = "\uC9DD\uAFCD\uBB38\uAD6C " + topic + " " + (round + 1) + "\uD0C4\uC5D0\uC11C " + result.mine + "\uC810! \uB0B4 \uAE30\uB85D\uC744 \uB118\uC744 \uC218 \uC788\uC744\uAE4C?";
+    const puzzle = invite && (rescue ? mission : opening(board, state.pairs));
+    link.search = new URLSearchParams(puzzle ? { rescue: puzzle.pairs.flat().join(""), w: week } : { beat: result.mine, w: week });
+    const text = puzzle ? "\uC9DD\uAFCD\uBB38\uAD6C \xB7 \uB450 \uC7A5\uB9CC \uBC14\uAFD4 " + puzzle.start + "\uC810\uC744 " + puzzle.goal + "\uC810\uC73C\uB85C \uB9CC\uB4E4 \uC218 \uC788\uC744\uAE4C?" : "\uC9DD\uAFCD\uBB38\uAD6C " + topic + " " + (round + 1) + "\uD0C4\uC5D0\uC11C " + result.mine + "\uC810! \uB0B4 \uAE30\uB85D\uC744 \uB118\uC744 \uC218 \uC788\uC744\uAE4C?";
     const local = ["localhost", "127.0.0.1"].includes(link.hostname);
     try {
       if (navigator.share && !local) await navigator.share({ title: "\uC9DD\uAFCD\uBB38\uAD6C", text, url: link.href });
@@ -365,6 +465,6 @@
       byId("copy").select();
       byId("message").textContent = "\uC120\uD0DD\uB41C \uC8FC\uC18C\uB97C \uBCF5\uC0AC\uD574 \uC8FC\uC138\uC694.";
     }
-  };
+  }
   render();
 })();
