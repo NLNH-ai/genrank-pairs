@@ -1,4 +1,5 @@
 import {cp,copyFile,mkdir,readFile,writeFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
 import sharp from 'sharp'
 import {build as bundle} from 'esbuild'
 import {categories,preparePacks} from '../src/api.mjs'
@@ -98,6 +99,18 @@ async function build(){
    <h2 role="status" id="reply"></h2><p id="rulesNote"></p><a href="index.html" class="start" id="back">나도 문제 내기 →</a>
    <p>출처: <a href="https://www.genrank.com/ko-kr/">GenRank.com ↗</a> · ${sets.film.week} 시작 주</p></main>
    <script type="application/json" id="sets">${JSON.stringify(sets).replaceAll('<','\\u003c')}</script><script src="note.js"></script></body></html>`)
+ }
+ if(!practice){
+   const versions=new Map()
+   for(const asset of ['cards.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
+     versions.set(asset,createHash('sha256').update(await readFile(out+'/'+asset)).digest('hex').slice(0,12))
+   }
+   for(const path of paths){
+     const file=out+'/'+(path||'index.html')
+     const markup=await readFile(file,'utf8')
+     await writeFile(file,markup.replace(/(href|src)="([a-z]+\.(?:css|js))"/g,(tag,attr,name)=>
+       versions.has(name)?attr+'="'+name+'?v='+versions.get(name)+'"':tag))
+   }
  }
  await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+origin+'/'+p+'</loc></url>').join('')+'</urlset>')
  await writeFile(out+'/robots.txt',practice||local?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')
