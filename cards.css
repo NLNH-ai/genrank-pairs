@@ -1,0 +1,114 @@
+*{box-sizing:border-box}
+:root{--ink:#202923;--cream:#fff6df;--red:#c43220;--green:#005644;--yellow:#ffce3c;--display:'Black Han Sans','Malgun Gothic',sans-serif}
+body{margin:0;color:var(--ink);background:var(--cream);font:600 17px/1.55 'Malgun Gothic',sans-serif;letter-spacing:-.04em;word-break:keep-all;overflow-wrap:anywhere}
+button,a,input{font:inherit;letter-spacing:inherit;color:inherit;text-underline-offset:4px;touch-action:manipulation}
+button,a{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+button{background:none;border:0;padding:0 10px}
+a{text-decoration:none}
+[hidden],#sheet{display:none!important}
+:focus-visible{outline:3px solid #2162ce;outline-offset:3px}
+header,footer,main,#health{width:min(1040px,92%);margin:auto}
+header,footer,.logo,.label,.arrows,.heading,nav,.judge,#tokens,form div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{padding:12px 0;border-bottom:2px solid}
+.logo{font:29px var(--display);color:var(--green);margin-right:auto}
+.logo svg{width:46px}
+.ink,.start,.judge button{background:var(--green);color:white;border:2px solid var(--ink);border-radius:12px;padding:8px 16px;font-weight:bold}
+#setup{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8%;padding:54px 0 58px}
+h1,h2,.start,.word{font:400 clamp(40px,5vw,67px)/1.08 var(--display);letter-spacing:-.052em;margin:0}
+h1{margin:22px 0 15px}
+h2{font-size:clamp(32px,3.4vw,50px)}
+p{margin:12px 0}
+em,.ban,.word b{color:var(--red);font-style:normal}
+.badge{background:var(--yellow);border:2px solid;padding:4px 12px;display:inline-block;transform:rotate(-2deg);font-weight:800;font-size:15px}
+nav{justify-content:start;margin-top:24px}
+nav a,#tokens button{border:1.5px solid;border-radius:50px;padding:6px 17px;font-size:16px}
+nav a[aria-current]{background:var(--green);border-color:var(--green);color:white}
+.start{width:100%;margin-top:14px;font-size:24px;background:var(--red);padding:18px;box-shadow:0 5px var(--ink)}
+.start:active,.judge button:active{transform:translateY(3px);box-shadow:none}
+#saved{font-size:14px;color:var(--green)}
+#retryMiss{margin-top:10px;text-decoration:underline}
+.cardSpace{background-color:#ffcb43;background-image:radial-gradient(#e9aa25 1.6px,transparent 1.7px);background-size:14px 14px;border-radius:30px;border:2px solid;padding:34px 55px 8px;box-shadow:0 6px var(--ink)}
+.card{position:relative;isolation:isolate;text-align:center;background:#fffefa;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px var(--ink);padding:18px 24px 26px}
+.cardSpace .card{transform:rotate(-2deg);box-shadow:5px 7px var(--ink)}
+.cardSpace .card:before{content:'';position:absolute;inset:7px;border:1px dashed #b4aa92;border-radius:15px;z-index:-1}
+.stamp{position:absolute;width:29%;top:-25px;right:-15%;transform:rotate(16deg);filter:drop-shadow(1px 4px 0 white)}
+.label{font-size:15px;color:var(--green);margin-bottom:15px}
+.label small{margin-right:12%}
+.card h2{color:var(--green);font-size:clamp(31px,3.5vw,47px)}
+.ban{font-size:14px;border-top:2px dashed #afa28a;padding-top:10px;margin:16px 0 8px}
+.word{font-size:29px;padding:10px 0 6px;border-bottom:1px solid #e9dace}
+.word b{font-family:Arial;position:absolute;left:13%}
+.arrows{margin-top:15px;justify-content:center;font:bold 16px monospace;gap:25px}
+.arrows a{width:45px;font-size:28px}
+#lab{border-top:2px solid;padding:26px 0}
+#lab small,.credit,#round small{color:var(--green);font-size:14px}
+#lab h2{margin-top:12px}
+#tokens{justify-content:start;flex-wrap:wrap;margin:17px 0}
+#tokens button[aria-pressed=true]{background:#ffdfcf;border-color:var(--red);color:#932116}
+#tokens button[aria-pressed=false]{text-decoration:line-through}
+#marks{display:flex;flex-wrap:wrap;gap:5px}
+i{display:block;width:21px;height:21px;border:2px dotted #796951;border-radius:50%}
+.hit{background:var(--red);border:0}
+#extra,details{font-size:15px}
+#lab a,footer a{text-decoration:underline}
+summary{cursor:pointer;font-weight:800}
+form{background:#fffdf8;border:2px solid;padding:18px;border-radius:18px;margin:22px 0}
+form div{margin-top:8px}
+input{background:#fff;border:1px solid;border-radius:8px;min-width:0;flex:1;padding:10px}
+output{color:var(--red);display:block;margin-top:6px}
+footer{font-size:14px;border-top:1px solid;justify-content:center;gap:22px;padding:16px 0}
+dialog{width:min(92vw,440px);background:var(--cream);border:2px solid;border-radius:20px;color:inherit;padding:28px}
+dialog::backdrop{background:#162921ad}
+.playing #setup,.playing #lab,.playing header,.playing footer{display:none}
+#round{max-width:450px;text-align:center;margin:0 auto;padding:5vh 3vw;outline:0;box-sizing:content-box}
+#round>h2{margin:30px 0}
+#round .card{margin:15px auto 25px}
+#round .label{justify-content:center}
+#round>button{margin-bottom:15px}
+.heading{font-size:21px}
+#seconds{color:var(--red);font:32px var(--display)}
+.judge button{flex:1;padding:14px 3px;box-shadow:0 3px var(--ink)}
+.judge button:first-child{background:white;color:var(--ink)}
+.judge button:nth-child(2){background:var(--red)}
+#round small{display:block;margin-top:18px}
+#health{color:var(--red)}
+@media(max-width:900px){
+ body{font-size:15px}
+ header,footer,main{max-width:490px}
+ header{gap:4px;padding:6px 0;font-size:13px}
+ .logo{font-size:22px;gap:5px}.logo svg{width:33px}
+ .ink{padding:6px 10px}
+ #setup{display:flex;flex-direction:column;position:relative;align-items:stretch;padding:18px 0 20px}
+ .pitch{display:contents}
+ .badge{align-self:flex-start;font-size:12px;padding:2px 8px}
+ h1{font-size:clamp(32px,9.2vw,43px);margin:12px 0 0}
+ .pitch p{margin:7px 0 10px;font-size:14px}
+ nav{margin:0;gap:6px}nav a{font-size:14px;flex:1;padding:4px;min-height:44px}
+ .cardSpace{margin-top:13px;padding:15px 13% 1px;border-radius:18px;box-shadow:0 3px}
+ .card{padding:12px 15px 16px;border-radius:16px}
+ .cardSpace .card{box-shadow:3px 4px}
+ .label{font-size:12px;margin-bottom:7px}
+ .ban{margin:8px 0 3px;padding-top:5px;font-size:12px}
+ .word{font-size:23px;padding:5px 0 2px}
+ .arrows{margin-top:4px;gap:16px;font-size:14px}
+ .stamp{top:-8px;right:-17%;width:27%}
+ .start{order:1;font-size:21px;padding:14px;margin-top:13px}
+ #saved,#retryMiss{order:2}
+ #tokens{gap:6px}#tokens button{font-size:13px;border-radius:9px;flex:1;padding:5px}
+ #lab h2{font-size:28px}#lab small,.credit{font-size:12px}
+ input{font-size:16px}
+ footer{font-size:12px;gap:12px}
+ #round .word{font-size:30px;padding:12px 0}
+ #round .card{padding-block:23px}
+}
+@media print{
+ @page{size:A4;margin:10mm}
+ body{background:white;color:black;font-size:12pt}
+ body>*:not(#sheet){display:none!important}
+ #sheet{display:block!important}
+ #sheet section[hidden]{display:none!important}
+ #sheet section{break-inside:avoid;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:top;width:49%;height:89mm;border:1px dashed black}
+ #sheet h2{font-size:22pt;margin-top:2mm}
+ #sheet small{margin-top:3mm;font-size:9pt}
+ #sheet strong{font-size:15pt}
+}

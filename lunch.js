@@ -173,7 +173,7 @@
   el("replay").onclick = () => choose(last);
   el("share").onclick = async () => {
     const order = selected.join("");
-    const url = new URL("./", location.href);
+    const url = new URL("lunch.html", location.href);
     url.search = new URLSearchParams({ week: today.week, friend: order });
     const message = "\uB0B4 \uC810\uC2EC \uC9DD\uAFCD\uC740 " + title(match(today, order).leaders) + "! \uAC19\uC740 \uBA54\uB274\uB97C \uACE8\uB790\uC744\uAE4C?";
     if (url.protocol === "file:") {
