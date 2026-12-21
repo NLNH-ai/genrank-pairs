@@ -9,6 +9,23 @@ button:disabled{cursor:default}
 mark{background:linear-gradient(transparent 52%,#ffdf67 52%);color:var(--ink);font-weight:900}
 #finding{padding:15px;background:#fff6d5;line-height:1.55;font-size:14px;border-radius:6px;word-break:keep-all}
 #finding b{color:var(--red);font:20px var(--display)}
+#finding div{display:flex;align-items:baseline;gap:7px}
+#finding div span{margin-left:auto;font-size:12px}
+#finding meter{display:block;width:100%;height:14px;accent-color:var(--green)}
+#finding meter::-webkit-meter-optimum-value{background:var(--green)}
+#finding meter:nth-of-type(2)::-webkit-meter-optimum-value{background:var(--red)}
+#finding p{margin-top:6px}
+#finding small{display:block;color:#465953}
+#sample{font-size:13px;line-height:1.5;margin:12px 0}
+#after:not([hidden])+#finding{margin-top:16px}
+#daily{background:#ffde66;color:var(--ink);border:1.5px solid;border-radius:5px;font-size:14px;font-weight:800;padding:7px 13px;margin-bottom:12px;box-shadow:2px 2px var(--ink)}
+#letter{border-top:8px dashed var(--red)}
+#seal{float:right;font-size:26px;width:36px;height:36px}
+.postage{font-size:14px;color:var(--red);font-weight:800;margin-bottom:16px}
+#choices{display:flex;gap:8px;margin:15px 0}
+#choices button{padding:12px 8px;background:var(--green);color:white;border-radius:10px;font-weight:bold;flex:1}
+#answer strong{color:var(--green)}
+#history{display:block;color:var(--red);font-weight:bold}
 #finding a{display:inline-block;margin-top:8px;font-weight:bold;color:var(--green);text-decoration:underline}
 #again{margin:0 auto 10px;display:block;border:2px solid var(--green);padding:10px;border-radius:12px;color:var(--green);font-weight:800;width:100%}
 #invite{margin-bottom:8px}

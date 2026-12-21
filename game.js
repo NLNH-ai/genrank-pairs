@@ -72,6 +72,32 @@
     return { start, goal: start + step.gain, pairs };
   }
 
+  // src/letters.mjs
+  function letter(board2, [a, b]) {
+    const both = board2.weights[a][b];
+    const totals = [a, b].map((i) => board2.entities?.[i]?.answers);
+    if (!both || totals.some((n) => !Number.isSafeInteger(n) || n < both)) return null;
+    return { both, pair: [a, b], totals, percent: totals.map((n) => Math.round(100 * both / n)), info: board2.evidence?.[a]?.[b] };
+  }
+  function dailyLetter(board2, day, skip = []) {
+    const options2 = [];
+    for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
+      if (skip.includes(i) && skip.includes(j)) continue;
+      const item = letter(board2, [i, j]);
+      if (item && item.both >= 3 && item.percent[0] !== item.percent[1]) options2.push(item);
+    }
+    if (!options2.length) return null;
+    return options2[day % options2.length];
+  }
+  function recordVote(previous, day, choice, correct) {
+    if (previous?.day === day) return previous;
+    const streak = previous?.day === day - 1 ? previous.streak + 1 : 1;
+    return { day, choice, correct, streak, played: (previous?.played || 0) + 1, wins: (previous?.wins || 0) + Number(correct) };
+  }
+  function koreaDay(now) {
+    return Math.floor((now + 9 * 36e5) / 864e5);
+  }
+
   // public/app.mjs
   var byId = (id2) => document.getElementById(id2);
   var { board, topic, week, round, id, date, traps } = JSON.parse(byId("data").textContent);
@@ -97,7 +123,12 @@
   function modeTitle() {
     byId("rescue").hidden = !mission;
     byId("rescue").setAttribute("aria-pressed", rescue);
-    if (byId("finding")) byId("finding").hidden = !rescue || !!result;
+    if (byId("finding")) {
+      byId("finding").hidden = !rescue && !result;
+      if (result) byId("after").after(byId("finding"));
+      else byId("insight").after(byId("finding"));
+    }
+    if (byId("sample")) byId("sample").hidden = !rescue || !!result;
     if (!mission) return;
     byId("challenge").textContent = rescue ? shared ? "\uCE5C\uAD6C\uC758 \uD55C \uC218 \uB3C4\uC804\uC7A5" : heading : "AI\uAC00 \uAC19\uC774 \uB9D0\uD55C \uC9DD\uC740?";
     if (rescue && !shared) byId("intro").replaceChildren(...intro.cloneNode(true).childNodes);
@@ -402,6 +433,61 @@
     a.click();
   };
   byId("help").onclick = () => byId("guide").showModal();
+  function dailyPost() {
+    const key = "jjakkung-post-v1";
+    const day = koreaDay(Date.now());
+    const mail = dailyLetter(board, day, strongest.pair);
+    if (!mail) {
+      byId("daily").hidden = true;
+      return;
+    }
+    let record, local = true;
+    try {
+      record = JSON.parse(localStorage.getItem(key));
+    } catch {
+      local = false;
+    }
+    const refresh = () => {
+      const done = record?.day === day;
+      byId("daily").textContent = done ? "\u2709 \uC624\uB298\uC758 \uD3B8\uC9C0 \xB7 " + record.streak + "\uC77C \uC5F0\uC18D \uCC38\uC5EC" : "\u2709 \uC624\uB298\uC758 \uC9DD\uC0AC\uB791 \uD034\uC988 \xB7 \uB9E4\uC77C \uD55C \uD1B5";
+      byId("postDate").textContent = new Date(day * 864e5).toISOString().slice(0, 10);
+      byId("choices").replaceChildren();
+      byId("answer").replaceChildren();
+      byId("history").textContent = !local ? "\uC800\uC7A5\uD560 \uC218 \uC5C6\uC5B4 \uC774\uBC88 \uD654\uBA74\uC5D0\uC11C\uB9CC \uBCF4\uC5EC \uB4DC\uB824\uC694." : record ? "\uB204\uC801 " + record.played + "\uC77C \xB7 \uC815\uB2F5 " + record.wins + "\uD68C \xB7 " + record.streak + "\uC77C \uC5F0\uC18D \uCC38\uC5EC" : "\uCCAB \uD3B8\uC9C0\uB97C \uC5F4\uC5B4 \uC5F0\uC18D \uAE30\uB85D\uC5D0 \uB3C4\uC804\uD558\uC138\uC694.";
+      if (done) {
+        byId("answer").append(line("strong", record.correct ? "\uC815\uB2F5!" : "\uC544\uC26C\uC6CC\uC694. \uB450 \uBE44\uC728\uC744 \uBE44\uAD50\uD574 \uBCF4\uC138\uC694."));
+        byId("answer").append(line("p", record.explanation));
+        return;
+      }
+      mail.pair.forEach((i, k) => {
+        const vote = line("button", board.names[i]);
+        vote.onclick = () => {
+          if (day !== koreaDay(Date.now())) {
+            dailyPost();
+            return;
+          }
+          record = recordVote(record, day, k, mail.percent[k] > mail.percent[1 - k]);
+          record.explanation = mail.pair.map((j, n) => board.names[j] + " " + mail.both + "/" + mail.totals[n] + "\uAC74 (" + mail.percent[n] + "%)").join(" \xB7 ") + " \u2014 \uACF5\uD1B5 \uB2F5\uBCC0 \uC218\uB294 \uAC19\uC544\uB3C4 \uAC01 \uC774\uB984\uC774 \uB4F1\uC7A5\uD55C \uC804\uCCB4 \uB2F5\uBCC0 \uC218\uAC00 \uB2EC\uB77C\uC694.";
+          try {
+            localStorage.setItem(key, JSON.stringify(record));
+          } catch {
+            local = false;
+          }
+          refresh();
+        };
+        byId("choices").append(vote);
+      });
+    };
+    refresh();
+  }
+  if (byId("daily")) {
+    dailyPost();
+    byId("daily").onclick = () => {
+      dailyPost();
+      byId("letter").showModal();
+    };
+    byId("seal").onclick = () => byId("letter").close();
+  }
   async function checkMeasurement() {
     const panel = byId("health"), retry = byId("retry");
     const show = (message) => {
