@@ -51,7 +51,7 @@
     $("dailyLink").textContent = "\uC624\uB298\uC758 \uCE74\uB4DC \xB7 " + cards[index].name + " \u2197";
     $("streak").textContent = progress.streak + "\uC77C \uC5F0\uC18D";
     $("dates").replaceChildren(...progress.week.map((checked, i) => {
-      const date = new Date((day - 6 + i) * 864e5).toISOString().slice(5);
+      const date = new Date((day - 6 + i) * 864e5).toISOString().slice(5, 10);
       const d = document.createElement("span");
       d.textContent = checked ? "\u2713" : date.slice(-2);
       d.classList.toggle("stamped", checked);
