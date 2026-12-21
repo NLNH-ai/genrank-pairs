@@ -22,14 +22,14 @@ export async function fetchPacks(key, cache={}, request=fetch) {
   if(!week) throw Error('측정 완료된 주가 없습니다')
   const packs={}
   for (const [id,[,slug]] of Object.entries(categories)) {
-    if (cache[id]?.week===week && cache[id].boards?.length) {
+    if (cache[id]?.week===week && cache[id].slug===slug && cache[id].boards?.length && cache[id].version===2) {
       packs[id]=cache[id]
       continue
     }
     const graph=await api('categories/'+slug+'/graph?language=ko&nodes=24&min_answers=1&domains=1')
     if(graph.category?.key!==slug || !/^\d{4}-\d\d-\d\d$/.test(graph.window?.from_week))
       throw Error('카테고리 또는 시작일 오류')
-    packs[id]={week,from:graph.window.from_week,boards:makeBoards(graph,week)}
+    packs[id]={version:2,slug,week,from:graph.window.from_week,boards:makeBoards(graph,week)}
   }
   return packs
 }

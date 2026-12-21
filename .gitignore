@@ -3,6 +3,7 @@ node_modules/
 .cache/
 dist/
 preview/
+live/
 test-results/
 showcase/
 *.log

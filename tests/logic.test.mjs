@@ -1,9 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {makeBoards,solve,score,pick} from '../src/game.mjs'
+import {makeBoards,solve,score,pick,bestExchange} from '../src/game.mjs'
 import {fetchPacks} from '../src/api.mjs'
 import {fixture,examples} from '../scripts/practice.mjs'
 const board=examples().food.boards[0]
+test('one exchange improves two pairs and leaves one intact',()=>{
+ const pairs=[[0,1],[2,3],[4,5]]
+ const {gain,next}=bestExchange(board,pairs)
+ assert.equal(gain,(26+20)-(10+6))
+ assert.equal(score(board,next),score(board,pairs)+gain)
+ assert.deepEqual(pairs,[[0,1],[2,3],[4,5]])
+ assert.equal(bestExchange(board,solve(board).optimal),null)
+ assert.throws(()=>bestExchange(board,[]))
+})
+test('evidence uses both edge directions',()=>{
+ const g=fixture('food')
+ const week='2026-12-20'
+ g.window.to_week=week
+ g.edges=g.edges.map(e=>({...e,surfaces:1,questions:1}))
+ const b=makeBoards(g,week)[0]
+ assert.deepEqual(b.evidence[0][4],{surfaces:1,questions:1})
+ assert.deepEqual(b.evidence[0][4],b.evidence[4][0])
+ assert.throws(()=>makeBoards({...g,edges:g.edges.concat(g.edges[0])},week))
+})
 test('all matchings, ties and optimal score',()=>{
  const flat={weights:Array.from({length:6},()=>Array(6).fill(2))}
  assert.equal(solve(flat).ties,15)

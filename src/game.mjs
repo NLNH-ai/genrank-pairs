@@ -17,6 +17,23 @@ export function solve(board, pairs=[]) {
   const rank = 1+sorted.filter(p=>p.total>mine).length
   return {best, mine, rank, optimal:sorted[0].pairs, ties:sorted.filter(p=>p.total===best).length}
 }
+// Only exchanges across two pairs are legal. Keep the third pair in place.
+export function bestExchange(board,pairs) {
+  const base=score(board,pairs)
+  if(pairs.length!==3) throw Error('세 쌍을 골라야 합니다')
+  let choice=null
+  for(let i=0;i<2;i++){
+    for(let j=i+1;j<3;j++){
+      for(const b of pairs[j]){
+        const a=pairs[i][1]
+        const next=pairs.map(pair=>pair.map(v=>v===a?b:v===b?a:v))
+        const gain=score(board,next)-base
+        if(gain>(choice?.gain??0))choice={a,b,next,gain}
+      }
+    }
+  }
+  return choice
+}
 export function pick(state,i) {
   const {pairs,first}=state
   if (pairs.some(p=>p.includes(i))) return {first:null,pairs:pairs.filter(p=>!p.includes(i))}
@@ -28,10 +45,16 @@ export function makeBoards(graph,week,limit=5) {
   if (!Array.isArray(nodes)||!Array.isArray(edges)||graph.window?.to_week!==week)
     throw Error('측정 주 또는 응답 형식 오류')
   const ids = new Map(nodes.map((node,i)=>[node.id,i]))
+  if(ids.size!==nodes.length)throw Error('중복된 이름 ID')
   const weights=nodes.map(()=>nodes.map(()=>0))
-  for(const {a,b,answers} of edges) {
+  const evidence=nodes.map(()=>nodes.map(()=>null))
+  for(const {a,b,answers,questions,surfaces} of edges) {
     if (!ids.has(a)||!ids.has(b)||a===b||!Number.isSafeInteger(answers)||answers<1) throw Error('잘못된 공동 언급 수치')
+    if(weights[ids.get(a)][ids.get(b)])throw Error('중복된 공동 언급')
     weights[ids.get(a)][ids.get(b)]=weights[ids.get(b)][ids.get(a)]=answers
+    if([questions,surfaces].every(n=>Number.isSafeInteger(n)&&n>0&&n<=answers)){
+      evidence[ids.get(a)][ids.get(b)]=evidence[ids.get(b)][ids.get(a)]={questions,surfaces}
+    }
   }
   const pool=nodes.map((_,i)=>i).filter(i=>typeof nodes[i].name==='string'&&
     nodes[i].name.trim()&&nodes[i].name.length<=22&&weights[i].some(Boolean))
@@ -58,7 +81,12 @@ export function makeBoards(graph,week,limit=5) {
     const order=[]
     while(chosen.length) order.push(chosen.splice(Math.floor(random()*chosen.length),1)[0])
     const board={names:order.map(i=>nodes[i].name),weights:order.map(i=>order.map(j=>weights[i][j]))}
-    if(new Set(board.names).size===6 && solve(board).ties<5) boards.push(board)
+    if(new Set(board.names).size!==6 || solve(board).ties>=5)continue
+    if(week!=='practice'){
+      board.evidence=order.map(i=>order.map(j=>evidence[i][j]))
+      board.entities=order.map(i=>({slug:nodes[i].slug,answers:nodes[i].answers}))
+    }
+    boards.push(board)
   }
   if (!boards.length) throw Error('점수를 구분할 만한 조합이 부족합니다')
   return boards

@@ -7,15 +7,16 @@ import {page} from './page.mjs'
 import {icon,mascot} from './art.mjs'
 
 const practice=process.argv.includes('--practice')
-const out=practice?'preview':'dist'
-const origin=practice?'http://127.0.0.1:4717':process.env.SITE_URL?.replace(/\/+$/,'')
+const local=process.argv.includes('--live')
+const out=practice?'preview':local?'live':'dist'
+const origin=practice||local?'http://127.0.0.1:4717':process.env.SITE_URL?.replace(/\/+$/,'')
 async function build(){
  let packs
  if(practice) packs=examples()
  else{
    const cache=await readFile('.cache/packs.json','utf8').then(JSON.parse).catch(()=>({}))
    if(!process.env.GENRANK_API_KEY)throw Error('GenRank 키가 필요합니다. 연습판은 npm run practice로 만드세요.')
-   if(!/^https:\/\/[a-z0-9.-]+(\/[a-zA-Z0-9_-]+)*$/.test(origin))throw Error('SITE_URL에 실제 https 배포 주소를 지정하세요.')
+   if(!local&&!/^https:\/\/[a-z0-9.-]+(\/[a-zA-Z0-9_-]+)*$/.test(origin))throw Error('SITE_URL에 실제 https 배포 주소를 지정하세요.')
    packs=await fetchPacks(process.env.GENRANK_API_KEY,cache)
    await mkdir('.cache',{recursive:true})
    await writeFile('.cache/packs.json',JSON.stringify(packs))
@@ -47,7 +48,7 @@ async function build(){
  }
  await copyFile(out+'/food-1.html',out+'/index.html')
  await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+origin+'/'+p+'</loc></url>').join('')+'</urlset>')
- await writeFile(out+'/robots.txt',practice?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')
+ await writeFile(out+'/robots.txt',practice||local?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')
  console.log(paths.length+' puzzles · '+out+' · '+packs.food.week)
 }
 build().catch(error=>{console.error('빌드 중단 — '+error.message);process.exitCode=1})

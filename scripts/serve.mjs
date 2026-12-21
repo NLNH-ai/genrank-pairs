@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.png':'image/png','.xml':'application/xml','.txt':'text/plain'}
 export function serve(dir,port){
- if(!['preview','dist'].includes(dir))throw Error('dist 또는 preview만 열 수 있습니다.')
+ if(!['preview','dist','live'].includes(dir))throw Error('지원하는 빌드 경로가 아닙니다.')
  return createServer(async(req,res)=>{
    const path=req.url.split('?')[0]
    const file=path==='/'?'/index.html':path
