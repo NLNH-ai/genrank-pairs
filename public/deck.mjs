@@ -1,9 +1,10 @@
 import {deal} from '../src/deck.mjs'
+import {variant} from '../src/note.mjs'
 import './write.mjs'
 import {monitor} from './health.mjs'
 const $=id=>document.getElementById(id)
 const {cards,theme,week,active}=JSON.parse($('deck').textContent)
-const card=cards[active]
+let card=cards[active]
 const key='word-match-'+theme
 let saved,queue,team,perTeam,results,stop,until,current
 const buttons=[...document.querySelectorAll('#tokens button')]
@@ -14,15 +15,44 @@ const testSentence=()=>{
  const hits=[card.name,...card.terms.filter((_,i)=>mask&(1<<i)).map(t=>t.word)].filter(w=>line.includes(simplify(w)))
  $('verdict').textContent=!line?'설명을 입력해 주세요.':hits.length?'앗, 이 말을 썼어요! '+hits.join(' · '):'통과! 선택한 금지어와 정답을 피했어요.'
 }
-buttons.forEach((b,i)=>b.onclick=()=>{
- mask^=1<<i
- b.setAttribute('aria-pressed',Boolean(mask&(1<<i)))
+function refresh(){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',Boolean(mask&(1<<i))))
  const n=card.hits.filter(h=>h&mask).length
  $('coverage').textContent=n+'개'
  ;[...$('marks').children].forEach((dot,j)=>dot.classList.toggle('hit',Boolean(card.hits[j]&mask)))
  $('extra').textContent='금지어가 없는 답변 '+(card.total-n)+'개 · 같은 답변은 한 번만 세요. 실제 대결은 세 단어 모두 금지!'
  if($('sentence').value)testSentence()
+}
+buttons.forEach((b,i)=>b.onclick=()=>{
+ mask^=1<<i
+ refresh()
 })
+if(card.focus){
+ function select(focus){
+   card=variant(cards[active],focus)
+   $('regular').setAttribute('aria-pressed',!focus)
+   $('focus').setAttribute('aria-pressed',focus)
+   $('modeLabel').textContent=focus?'구별':'기본'
+   $('switchMode').textContent=(focus?'기본':'구별')+' 조합으로 쪽지 쓰기 ↑'
+   $('sourceLine').textContent='GenRank.com · 다른 답변과 겹침 '+card.other+' / '+card.otherTotal+' ↘'
+   buttons.forEach((b,i)=>{
+     const t=card.terms[i]
+     b.textContent=t.word+' · '+t.count+'건'
+     $('words').children[i].textContent=t.word
+   })
+   mask=7
+   refresh()
+   $('hint').oninput()
+ }
+ $('regular').onclick=()=>select(false)
+ $('focus').onclick=()=>select(true)
+ $('switchMode').onclick=()=>{
+   select(card===cards[active])
+   $('cardSpace').scrollIntoView({block:'center'})
+   $('hint').focus({preventScroll:true})
+ }
+ select(new URLSearchParams(location.search).get('mode')==='focus')
+}
 $('practice').onsubmit=e=>{e.preventDefault();testSentence()}
 $('sentence').oninput=()=>{$('verdict').textContent=''}
 $('paper').onclick=()=>window.print()

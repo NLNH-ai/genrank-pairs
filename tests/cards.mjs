@@ -18,6 +18,26 @@ try{
    await fits()
    const shot=name=>page.screenshot({path:'test-results/'+name+width+'.png'})
    await shot('deck')
+   await page.click('.jump')
+   await shot('analysis')
+   await page.click('#finding a')
+   assert.equal(await page.getAttribute('#focus','aria-pressed'),'true')
+   const choice=JSON.parse(await page.textContent('#deck'))
+   const pick=choice.cards[choice.active]
+   assert.deepEqual(await page.locator('#words .word').allTextContents(),pick.focus.terms.map(t=>t.word))
+   const allowed=pick.terms.find(t=>!pick.focus.terms.some(f=>f.word===t.word)).word
+   await page.fill('#hint',allowed+' 떠올리면 알 수 있어요')
+   await page.click('#regular')
+   assert.match(await page.innerText('#notice'),/바꿀 말/)
+   await page.click('#focus')
+   await page.click('#write .start')
+   await page.click('#previewHint')
+   await page.click('#reveal')
+   assert.ok((await page.innerText('#rulesNote')).includes(pick.focus.terms[0].word))
+   await page.goto(base)
+   assert.match(await page.innerText('#progress'),/1 \/ /)
+   await page.evaluate(()=>localStorage.clear())
+   await page.reload()
    const data=JSON.parse(await page.textContent('#deck'))
    const dates=await page.locator('#dates span').allTextContents()
    assert.equal(new Set(dates).size,7)
@@ -69,6 +89,24 @@ try{
    assert.deepEqual(errors,[])
    await page.close()
    console.log(width,'practice, round, privacy, replay OK')
+ }
+ const small=await browser.newPage()
+ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932]]){
+   await small.setViewportSize({width,height})
+   for(const path of ['index.html','games.html']){
+     await small.goto(base+path)
+     const {theme,cards}=JSON.parse(await small.textContent('#deck'))
+     for(let i=0;i<cards.length;i++){
+       if(i)await small.goto(base+theme+'-card-'+i+'.html')
+       const result=await small.evaluate(async()=>{
+         await document.fonts.ready
+         const bottom=document.querySelector('#write .start').getBoundingClientRect().bottom
+         return {overflow:document.documentElement.scrollWidth-innerWidth,below:Math.ceil(bottom-innerHeight)}
+       })
+       assert.ok(!result.overflow&&result.below<=0,JSON.stringify({width,i,theme,result}))
+     }
+   }
+   console.log(width,'all cards fit')
  }
  const p=await browser.newPage()
  await p.clock.install()

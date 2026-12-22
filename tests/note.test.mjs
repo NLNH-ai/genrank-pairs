@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 import {inspect,stamps,readNote} from '../src/note.mjs'
 const card={name:'헤어질 결심',terms:[{word:'박찬욱'}]}
 const data={film:{week:'week',cards:[card]}}
+test('existing links use basic words, selected mode survives sharing',()=>{
+ const link='#set=film&w=week&n=0&hint=박찬욱의영화야'
+ const decks={film:{week:'week',cards:[{...card,focus:{terms:[{word:'연출'}]}}]}}
+ assert.equal(readNote(link,decks),null)
+ assert.equal(readNote(link+'&mode=focus',decks).card.terms[0].word,'연출')
+ assert.equal(readNote(link+'&mode=focus',data),null)
+})
 test('clues reject empty noise, answer, spaced forbidden words and stale links',()=>{
  for(const s of ['','가가가가가가가','박. 찬 욱인데','헤어질결심을 했어','가나다'.repeat(28)])assert.equal(inspect(card,s).ok,false)
  const link='#set=film&w=week&n=0&hint=안개가내리는바다'

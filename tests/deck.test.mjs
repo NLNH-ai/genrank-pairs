@@ -1,6 +1,23 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {clues,createDeck,deal} from '../src/deck.mjs'
+import {clues,createDeck,deal,tally} from '../src/deck.mjs'
+test('tie breaker reduces off-target overlap without losing coverage',()=>{
+ const rows=['a b c d','a b c d','a b c d'].map(body=>({body,names:['x'],slug:'q'}))
+ const r=clues('x','a b c d',[...rows,{names:['y'],body:'a a',slug:'q'}])
+ assert.deepEqual([r.combinations,r.other,r.focus.other,r.otherTotal],[4,1,0,1])
+ assert.equal(r.focus.hits.filter(Boolean).length,r.covered)
+ assert.equal(clues('x','a b c d',rows).focus,null)
+})
+test('relearn vocabulary per question, omit folds without enough training data',()=>{
+ const group=(slug,body)=>({slug,responses:Array(3).fill({names:['명량'],body})})
+ const a=group('a','이순신 김한민 최민식')
+ const b=group('b','역대 흥행 해전')
+ const [card]=createDeck('film',[a,b])
+ assert.equal(card.covered,6)
+ assert.deepEqual(tally(card),{hit:0,total:6})
+ assert.deepEqual(tally(card,'focus'),{hit:0,total:6})
+ assert.deepEqual(createDeck('film',[a])[0].folds,[])
+})
 test('count distinct answers and include a complementary clue',()=>{
  const rows=['a b c','a b c','d','a b','b'].map(body=>({names:['x'],body,slug:'q'}))
  const r=clues('x','a b c d',rows)

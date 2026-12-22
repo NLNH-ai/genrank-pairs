@@ -27,28 +27,51 @@ export const themes={
 }
 export function clues(name,words,answers){
  const sample=answers.filter(a=>a.names.includes(name))
+ const others=answers.filter(a=>!a.names.includes(name))
  const terms=words.split(' ').map(word=>{
    const rows=sample.flatMap((a,i)=>a.body.includes(word)?[i]:[])
-   return {word,count:rows.length,rows}
+   const outside=others.flatMap((a,i)=>a.body.includes(word)?[i]:[])
+   return {word,count:rows.length,rows,outside}
  }).filter(t=>t.count>0&&!name.includes(t.word)).sort((a,b)=>b.count-a.count)
  if(terms.length<3||sample.length<3)return null
  const coverage=ts=>new Set(ts.flatMap(t=>t.rows)).size
- let best=terms.slice(0,3)
+ const noise=ts=>new Set(ts.flatMap(t=>t.outside)).size
+ let best=terms.slice(0,3),focus=best,combinations=0
  const base=coverage(best)
  for(let i=0;i<terms.length;i++)for(let j=i+1;j<terms.length;j++)for(let k=j+1;k<terms.length;k++){
    const tri=[terms[i],terms[j],terms[k]]
-   if(coverage(tri)>coverage(best))best=tri
+   combinations++
+   if(coverage(tri)>coverage(best))best=focus=tri
+   else if(coverage(tri)===coverage(best)&&noise(tri)<noise(focus))focus=tri
  }
+ const stats=tri=>({
+   terms:tri.map(({word,count})=>({word,count})),other:noise(tri),
+   hits:sample.map((a,i)=>tri.reduce((v,t,j)=>v+(t.rows.includes(i)?2**j:0),0))
+ })
  return {name,total:sample.length,base,covered:coverage(best),
    baseline:terms.slice(0,3).map(t=>t.word),
-   terms:best.map(t=>({word:t.word,count:t.count})),
-   hits:sample.map((a,i)=>best.reduce((v,t,j)=>v+(t.rows.includes(i)?2**j:0),0)),
+   ...stats(best),focus:focus===best?null:stats(focus),otherTotal:others.length,combinations,
    sources:[...new Set(sample.map(a=>a.slug))]}
+}
+function validate(card,words,rows){
+ const folds=[]
+ for(const slug of card.sources){
+   const train=clues(card.name,words,rows.filter(a=>a.slug!==slug))
+   if(!train)continue
+   const test=rows.filter(a=>a.slug===slug&&a.names.includes(card.name))
+   const score=variant=>test.filter(a=>variant.terms.some(t=>a.body.includes(t.word))).length
+   folds.push({slug,total:test.length,regular:score(train),focus:score(train.focus||train)})
+ }
+ return folds
 }
 export function createDeck(theme,questions){
  const rows=questions.flatMap(q=>q.responses.map(r=>({...r,slug:q.slug})))
  return Object.entries(themes[theme].pool).map(([name,words])=>clues(name,words,rows)).filter(Boolean)
+   .map(card=>({...card,folds:validate(card,themes[theme].pool[card.name],rows)}))
    .sort((a,b)=>(b.covered-b.base)-(a.covered-a.base)||b.covered-a.covered)
+}
+export function tally(card,mode='regular'){
+ return card.folds.reduce((sum,f)=>({hit:sum.hit+f[mode],total:sum.total+f.total}),{hit:0,total:0})
 }
 export function deal(cards,missed=[],random=Math.random){
  const deck=[...cards]

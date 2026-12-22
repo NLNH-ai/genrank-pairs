@@ -10,11 +10,17 @@ export function stamps(days,today){
  while(dates.has(today-streak))streak++
  return {streak,week:Array.from({length:7},(_,i)=>dates.has(today-6+i)),days:Array.from(dates)}
 }
+export function variant(card,focus){
+ return focus&&card.focus?{...card,...card.focus}:card
+}
 export function readNote(hash,decks){
  const q=new URLSearchParams(hash.slice(1))
  const theme=q.get('set'),week=q.get('w'),i=q.get('n'),text=q.get('hint')
  if(!['film','play'].includes(theme)||!/^[0-9]{1,2}$/.test(i)||week!==decks[theme].week||!text)return null
- const card=decks[theme].cards[Number(i)]
- if(!card||!inspect(card,text).ok)return null
+ const original=decks[theme].cards[Number(i)]
+ const focus=q.get('mode')==='focus'
+ if(!original||(focus&&!original.focus))return null
+ const card=variant(original,focus)
+ if(!inspect(card,text).ok)return null
  return {card,text,theme}
 }

@@ -1,3 +1,4 @@
+import {feature,comparison} from './insights.mjs'
 import {readFile,writeFile} from 'node:fs/promises'
 import {createDeck,themes} from '../src/deck.mjs'
 import {categories} from '../src/api.mjs'
@@ -7,7 +8,7 @@ const slugs={
  play:['board-games-families-kids-ko','baby-boardgames-best-general','baby-boardgames-best-toddler-boardgames-2','baby-boardgames-best-toddler-boardgames','board-games-offer-value-price-ko','baby-boardgames-transactional-toddler-boardgames','baby-boardgames-best-memory-games','baby-boardgames-best-educational-games']
 }
 export async function makeDeck(theme,week,key){
- const path='.cache/cards-v2-'+theme+'-'+week+'.json'
+ const path='.cache/cards-v3-'+theme+'-'+week+'.json'
  const saved=await readFile(path,'utf8').then(JSON.parse).catch(()=>null)
  if(saved?.cards?.length&&saved.week===week)return saved
  const questions=[]
@@ -31,6 +32,7 @@ export function cardPage({week,cards,theme,count},origin,active=0){
  const filename=i=>i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'
  const url=origin+'/'+(root?'':filename(active))
  const card=cards[active]
+ const discovery=feature(cards,filename,theme)
  const title='짝꿍문구 | '+label+' 금지어 카드 · '+card.name
  const description=card.name+' 설명하기. '+card.terms.map(t=>t.word).join(', ')+' 없이 설명할 수 있나요? 모임에서 휴대폰 한 대로 60초 대결하거나 인쇄하세요.'
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title>
@@ -41,26 +43,34 @@ export function cardPage({week,cards,theme,count},origin,active=0){
  <header><a class="logo" href="index.html">${mascot(2)}짝꿍문구</a><button id="help">놀이 방법</button><button class="ink" id="paper">A4 인쇄</button></header>
  <div id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main><div id="setup"><section class="pitch">
- <div class="badge">오늘의 금지어 쪽지 · ${label} 편</div>
+ <div class="badge">한 줄 쪽지 게임</div>
  <h1>이 세 단어 없이<br><em>친구가 맞힐까?</em></h1>
- <p>친구에게 보낼 한 줄 힌트를 써 보세요.<br>이 카드의 AI 답변 ${card.total}개 중 ${card.covered}개에 금지어가 나왔어요.</p>
+ <p>정답과 빨간 단어를 피해 힌트를 써 보세요.</p>
  <nav><a href="index.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a></nav>
- <form id="write"><label for="hint">나의 한 줄 쪽지</label><input id="hint" maxlength="80" required placeholder="정답과 금지어 없이 6자 이상"><button class="start">금지어 검사하고 봉인하기</button>
+ <form id="write"><label for="hint">나의 한 줄 쪽지</label><span id="counter">0 / 80</span><input id="hint" maxlength="80" required placeholder="친구에게 줄 힌트 6자 이상"><button class="start">쪽지 봉인하기 →</button>
  <output id="notice" role="status"></output><div id="sealActions" hidden><button type="button" class="ink" id="copyHint">친구에게 낼 링크 복사</button><button type="button" id="previewHint">미리 풀기</button></div>
  <input id="manual" readonly aria-label="복사할 주소" hidden>
- <small>기기에서 검사해요. 링크에 힌트가 포함되니 개인정보는 쓰지 마세요.</small></form>
- <section id="diary"><a id="dailyLink" href="${filename(active)}">오늘의 카드</a><span id="streak"></span><div id="dates"></div></section>
+ <small>힌트는 링크에 담겨요. 개인정보는 빼 주세요.</small></form>
+ <section id="diary"><a id="dailyLink" href="${filename(active)}">오늘의 카드</a><span id="streak"></span><div id="dates"></div>
+ <div id="album"><span id="progress"></span><a id="nextBlank" href="${filename(active)}">다음 쪽지 →</a></div></section>
  <button id="begin" class="start">모임에서 60초 팀 대결 →</button>
  <button id="retryMiss" hidden></button><p id="saved"></p>
  </section>
- <section class="cardSpace"><div class="card"><div class="label">설명할 말 <small>NO. ${String(active+1).padStart(2,'0')}</small></div>
- <h2>${card.name}</h2><div class="ban">이 말은 금지!</div>
- ${card.terms.map(t=>'<div class="word"><b>×</b>'+t.word+'</div>').join('')}
+ <section class="cardSpace" id="cardSpace"><div class="card">
+ <div class="label">설명할 말 <small>NO. ${String(active+1).padStart(2,'0')}</small></div>
+ <h2>${card.name}</h2><div class="ban">말하면 안 되는 단어</div>
+ <div id="words">${card.terms.map(t=>'<div class="word">'+t.word+'</div>').join('')}</div>
  <div class="stamp">${mascot(theme==='film'?0:4)}</div></div>
- <div class="arrows"><a href="${filename((active+cards.length-1)%cards.length)}" aria-label="이전 카드">←</a>${active+1} / ${cards.length}장<a href="${filename((active+1)%cards.length)}" aria-label="다음 카드">→</a></div></section></div>
- <section id="lab"><small>금지어 실험실 · ${week} 시작 주</small>
+ <div class="arrows"><a href="${filename((active+cards.length-1)%cards.length)}" aria-label="이전 카드">←</a>${active+1} / ${cards.length}장<a href="${filename((active+1)%cards.length)}" aria-label="다음 카드">→</a></div>
+ ${card.focus?'<div class="modes" role="group" aria-label="쪽지 금지어 조합"><button aria-pressed="true" id="regular">기본 조합</button><button aria-pressed="false" id="focus">구별 조합</button></div>':''}
+ <a href="#lab" id="sourceLine">GenRank.com · AI 답변 ${card.total}개 중 ${card.covered}개에 등장 ↘</a></section>
+ <a class="jump" href="#lab">${discovery?(theme==='film'?'질문을 바꾸면 결과가 뒤집힐까?':'다른 게임과 덜 겹치는 조합은?'):'금지어 실험실'} ↓</a></div>
+ <section id="lab">
+ ${discovery}
+ ${comparison(card)}
+ <div class="explore"><small>금지어 실험실 · ${week} 시작 주</small>
  <p>이 주제 ${cards.length}장 중 ${cards.filter(c=>c.covered===c.total).length}장은 세 단어만으로 해당 이름이 나온 답변을 하나도 빠짐없이 짚었어요. <a href="${site}c/${categories[theme][1]}">출처: GenRank.com ↗</a></p>
- <h2>AI 답변 ${card.total}개 중 <em id="coverage">${card.covered}개</em>에 걸려요.</h2>
+ <h2><span id="modeLabel">기본</span> · AI 답변 ${card.total}개 중 <em id="coverage">${card.covered}개</em>에 걸려요.</h2>
  <p>${card.base<card.covered?'빈도순으로 고른 '+card.baseline.join(' · ')+'은 '+card.base+'개에만 들어 있어요. 겹치지 않는 답변까지 찾으면 '+card.covered+'개로 늘어요.':'이름이 나온 답변 전체에서 단어를 찾았어요. 같은 답변에 여러 단어가 있어도 한 번만 세요.'}</p>
  <div id="tokens">${card.terms.map((t,i)=>`<button data-i="${i}" aria-pressed="true">${t.word} · ${t.count}건</button>`).join('')}</div>
  <div id="marks" aria-hidden="true">${card.hits.map(hit=>'<i class="'+(hit?'hit':'')+'"></i>').join('')}</div>
@@ -68,12 +78,13 @@ export function cardPage({week,cards,theme,count},origin,active=0){
  <form id="practice"><label for="sentence">내 설명은 통과할까?</label><div><input id="sentence" maxlength="160" placeholder="정답을 말하지 않고 설명하기" required><button class="ink">검사</button></div><output id="verdict" role="status"></output></form>
  <p class="credit"><a href="${site}c/${categories[theme][1]}">출처: GenRank.com · ${label} ↗</a> · ${week} 시작 주</p>
  <details><summary>이 카드의 질문 원문과 계산 방법</summary>
- <p>이 주제의 질문 8개에서 이름이 추출된 정상 응답 ${count}개 중 ‘${card.name}’이 목록에 있는 ${card.total}개를 사용했어요. 미리 고른 연관어 사전에서 본문에 실제 등장한 단어로 세 단어 조합을 모두 만들고, 서로 다른 답변에 가장 많이 걸리는 조합을 골랐어요. 동률이면 빈도순으로 먼저 찾은 조합을 써요.</p>
+ <p>이 주제의 질문 8개에서 이름이 추출된 정상 응답 ${count}개 중 ‘${card.name}’이 목록에 있는 ${card.total}개를 사용했어요. 미리 고른 연관어 사전에서 본문에 실제 등장한 단어로 세 단어 조합을 모두 만들고, 서로 다른 답변에 가장 많이 걸리는 조합을 골랐어요. 동률이면 기본은 빈도순으로 먼저 찾은 조합, 구별은 해당 이름이 없는 답변에서 가장 적게 걸린 조합을 써요.</p>
+ <p>질문별 검증은 사전을 고정하고 질문 하나의 모든 답변을 뺀 뒤 빈도와 조합을 다시 계산해요. 남은 관련 답변이나 단어가 3개 미만이면 그 질문은 제외해요. 표본이 작고 한 답변에 여러 이름이 나올 수 있어요.</p>
  <p>답변 전체에서 글자 그대로 찾아요. 다른 대상을 설명한 부분도 포함되므로 사람이 그 말을 쓸 확률이나 난이도를 뜻하지 않아요. 문장 검사는 기기에서만 처리합니다.</p>
- ${card.sources.map((slug,i)=>'<a href="'+site+'q/'+slug+'">관련 질문 '+(i+1)+' ↗</a>').join(' · ')}</details></section>
+ ${card.sources.map((slug,i)=>'<a href="'+site+'q/'+slug+'">관련 질문 '+(i+1)+' ↗</a>').join(' · ')}</details></div></section>
  <section id="round" hidden tabindex="-1"></section>
  </main>
- <dialog id="rules"><h2>휴대폰 한 대로 두 팀 대결</h2><p>한 팀에서 설명자 한 명만 화면을 보세요. 정답 자체나 빨간 줄의 세 단어를 말하면 금지어 버튼, 친구가 맞히면 정답 버튼을 눌러요. 모르면 넘겨요.</p><p>각 팀은 60초 동안 같은 수의 서로 다른 카드를 받아요. 정답 하나에 1점, 나머지는 0점이에요. 다 쓴 팀은 일찍 끝납니다. 남은 홀수 한 장은 쉬어요. 두 팀 기록과 놓친 카드 이름만 이 기기에 저장해요.</p><p>인쇄할 때는 A4를 고르고 점선을 따라 자르세요. 화면을 보여주기 어려운 교실에서도 바로 쓸 수 있어요.</p><button class="start" id="close">알겠어요</button></dialog>
+ <dialog id="rules"><h2>휴대폰 한 대로 두 팀 대결</h2><p>한 팀에서 설명자 한 명만 화면을 보세요. 정답 자체나 카드의 세 단어를 말하면 금지어 버튼, 친구가 맞히면 정답 버튼을 눌러요. 모르면 넘겨요.</p><p>팀 대결과 인쇄에는 기본 조합을 써요. 각 팀은 60초 동안 같은 수의 서로 다른 카드를 받아요. 정답 하나에 1점, 나머지는 0점이에요. 다 쓴 팀은 일찍 끝납니다. 남은 홀수 한 장은 쉬어요. 두 팀 기록과 놓친 카드 이름만 이 기기에 저장해요.</p><p>인쇄할 때는 A4를 고르고 점선을 따라 자르세요. 화면을 보여주기 어려운 교실에서도 바로 쓸 수 있어요.</p><button class="start" id="close">알겠어요</button></dialog>
  <footer><a href="demo.mp4">시연 영상</a><a href="sticker.html">스티커 퍼즐</a><a href="lunch.html">점심 뽑기</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
  <div id="sheet">${cards.map(c=>`<section><b>짝꿍문구 · ${label}</b><h2>${c.name}</h2><p>아래 세 단어를 말하지 마세요</p>${c.terms.map(t=>'<strong>× '+t.word+'</strong>').join('')}<small>출처: GenRank.com · ${week} 시작 주</small></section>`).join('')}</div>
  <script id="deck" type="application/json">${JSON.stringify({cards,theme,week,active}).replaceAll('<','\\u003c')}</script><script src="deck.js"></script></body></html>`

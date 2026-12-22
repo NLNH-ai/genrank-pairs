@@ -25,7 +25,7 @@ for(const [id,[,slug]] of Object.entries(categories)){
  if(!response.ok)throw Error('검증 요청 오류 '+response.status)
  const raw=await response.json()
  assert.equal(raw.category.key,slug)
- const docs=files.filter(f=>f.name.startsWith(id+'-')&&f.name.endsWith('.html'))
+ const docs=files.filter(f=>f.name.startsWith(id+'-')&&/^[a-z]+-\d+\.html$/.test(f.name))
  assert.ok(docs.length>0)
  for(const f of docs){
   const html=await readFile('live/'+f.name,'utf8')
