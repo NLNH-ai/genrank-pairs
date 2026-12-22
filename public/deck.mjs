@@ -1,6 +1,6 @@
 import {deal} from '../src/deck.mjs'
-import {variant} from '../src/note.mjs'
-import './write.mjs'
+import {clean,variant} from '../src/note.mjs'
+import {relay} from './write.mjs'
 import {monitor} from './health.mjs'
 const $=id=>document.getElementById(id)
 const {cards,theme,week,active}=JSON.parse($('deck').textContent)
@@ -10,9 +10,8 @@ let saved,queue,team,perTeam,results,stop,until,current
 const buttons=[...document.querySelectorAll('#tokens button')]
 let mask=7
 const testSentence=()=>{
- const simplify=s=>s.toLowerCase().replace(/[^가-힣a-z0-9]/g,'')
- const line=simplify($('sentence').value)
- const hits=[card.name,...card.terms.filter((_,i)=>mask&(1<<i)).map(t=>t.word)].filter(w=>line.includes(simplify(w)))
+ const line=clean($('sentence').value)
+ const hits=[card.name,relay.word,...card.terms.filter((_,i)=>mask&(1<<i)).map(t=>t.word)].filter(w=>w&&line.includes(clean(w)))
  $('verdict').textContent=!line?'설명을 입력해 주세요.':hits.length?'앗, 이 말을 썼어요! '+hits.join(' · '):'통과! 선택한 금지어와 정답을 피했어요.'
 }
 function refresh(){

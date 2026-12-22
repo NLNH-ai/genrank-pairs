@@ -49,6 +49,7 @@ export function clues(name,words,answers){
    hits:sample.map((a,i)=>tri.reduce((v,t,j)=>v+(t.rows.includes(i)?2**j:0),0))
  })
  return {name,total:sample.length,base,covered:coverage(best),
+   echoes:terms.filter(t=>!best.includes(t)&&!focus.includes(t)&&t.word.length>=2&&t.word.length<=4).map(({word,count})=>({word,count})),
    baseline:terms.slice(0,3).map(t=>t.word),
    ...stats(best),focus:focus===best?null:stats(focus),otherTotal:others.length,combinations,
    sources:[...new Set(sample.map(a=>a.slug))]}

@@ -31,6 +31,7 @@ try{
      await page.locator('[data-word]').last().click()
      assert.equal(await page.locator('.score .hit').count(),c.terms.at(-1).hits.reduce((a,b)=>a+b))
      await page.click('#next')
+     await page.locator('#progress').filter({hasText:'첫 추리 정답'}).waitFor()
    }
    assert.match(await page.innerText('#progress'),new RegExp('정답 '+n+'건'))
    assert.deepEqual(errors,[])

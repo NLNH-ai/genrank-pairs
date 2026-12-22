@@ -10,10 +10,11 @@ const drawings=[
   // Star
   '<path fill="#ffdc4c" d="M53 12Q60 -1 67 12L79 31 103 35Q118 38 105 51L87 66 90 87Q91 100 77 93L60 83 40 93Q27 99 30 84L33 65 14 47Q5 35 21 34L42 31Z"/><path fill="none" stroke="#fff9c9" stroke-width="5" d="M46 41L53 36 61 20"/>',
   // Exercise book
-  '<g transform="rotate(-10 60 50)"><rect x="24" y="13" width="76" height="80" rx="9" fill="#fdfdf7"/><rect x="24" y="7" width="76" height="77" rx="8" fill="#b6a2ed"/><rect x="43" y="20" width="44" height="11" rx="2" fill="#fff"/><path d="M34 9V82M19 23H31M19 42H31M19 62H31M80 72H88"/></g>'
+  '<g transform="rotate(-10 60 50)"><rect x="24" y="13" width="76" height="80" rx="9" fill="#fdfdf7"/><rect x="24" y="7" width="76" height="77" rx="8" fill="#b6a2ed"/><rect x="43" y="20" width="44" height="11" rx="2" fill="#fff"/><path d="M34 9V82M19 23H31M19 42H31M19 62H31M80 72H88"/></g>',
+  '<g transform="rotate(9 60 50)"><rect x="9" y="20" width="102" height="69" rx="7" fill="#ffce3c"/><path d="M13 85L50 50M108 85L71 50M12 24L60 61L108 24" fill="#ffe280"/><path fill="#fb9188" d="M60 43C39 21 20 55 60 77C100 55 81 21 60 43Z"/></g>'
 ]
 export function mascot(i){
- const [x,y]=[[60,49],[53,54],[60,50],[60,48],[60,55],[65,54]][i]
+  const [x,y]=[[60,49],[53,54],[60,50],[60,48],[60,55],[65,54],[60,53]][i]
  return `<svg aria-hidden="true" viewBox="0 0 120 104" fill="none" stroke="#162f3a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
  ${drawings[i]}<g transform="translate(${x} ${y})">
  <path d="M-8 -4V0 M8 -4V0" stroke-width="4.7"/>

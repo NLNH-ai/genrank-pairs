@@ -59,7 +59,7 @@ output{color:var(--red);display:block;margin-top:6px}
 footer{font-size:14px;border-top:1px solid;justify-content:center;flex-wrap:wrap;gap:0 22px;padding:16px 0}
 dialog{width:min(92vw,440px);background:var(--cream);border:2px solid;border-radius:20px;color:inherit;padding:28px}
 dialog::backdrop{background:#162921ad}
-.playing #setup,.playing #lab,.playing header,.playing footer{display:none}
+.playing #setup,.playing #lab,.playing header,.playing footer,.playing #mission{display:none}
 #round{max-width:450px;text-align:center;margin:0 auto;padding:5vh 3vw;outline:0;box-sizing:content-box}
 #round>h2{margin:30px 0}
 #round .card{margin:15px auto 25px}
@@ -106,11 +106,12 @@ dialog::backdrop{background:#162921ad}
 #write [hidden]{display:none!important}
 #write .start{margin-top:8px;font-size:20px;padding:11px}
 #write small{display:block;font-size:12px;color:#57504c;margin-top:8px}
-#diary{margin:12px 0;display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;color:var(--green)}
-#dailyLink{justify-self:start;text-decoration:underline;font-weight:800}
-#dates{display:flex;grid-column:1/-1;justify-content:space-between;gap:5px}
-#dates span{border-radius:100%;border:1px dashed;display:grid;width:33px;height:33px;place-items:center;font-size:13px}
-#dates .stamped{background:#ffe098;border:3px double;color:var(--red);font-size:19px}
+#diary{font-size:14px;color:var(--green)}
+#dates{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
+#dates span{position:relative;text-align:center;border:1px dashed #8d8969;display:grid;place-items:center;aspect-ratio:4/5;font:bold 14px monospace;background:#fffdf3;color:#62604e;border-radius:5px}
+#dates svg{width:91%;position:absolute;transform:rotate(-8deg)}
+#dates .stamped{background:#ffe098;border:2px solid;color:var(--red);font-size:18px}
+#dates .earned{background:#ffdc73;border:2px solid var(--ink);color:transparent;box-shadow:1px 2px var(--ink)}
 #begin{background:var(--green);margin-top:6px;font-size:18px;padding:12px}
 .envelope{max-width:460px;margin-top:8vh}
 #clue{background:#fffefa;border:2px dashed var(--green);border-radius:10px;padding:24px;font-size:21px}
@@ -120,7 +121,6 @@ dialog::backdrop{background:#162921ad}
  #write label{font-size:13px}
  #write input{margin-top:4px;padding:8px}
  #write small{line-height:1.4}
- #diary{order:2;margin:0 0 8px}
  #begin,#saved,#retryMiss{order:3}
  .pitch p{font-size:13px}
  .cardSpace .word{font-size:21px}
@@ -152,7 +152,7 @@ nav{margin-top:4px}
 .modes{display:flex;max-width:280px;margin:12px auto 0;background:#fff6df;border:2px solid;border-radius:12px;overflow:hidden}
 .modes button{flex:1;font-size:15px}
 .modes [aria-pressed=true]{color:white;background:var(--green)}
-#album{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;margin-top:5px}
+#album{display:flex;align-items:center;justify-content:space-between;margin-top:7px;font-size:14px;color:var(--green)}
 #nextBlank{text-decoration:underline}
 .jump{width:100%;font-size:16px;color:var(--green);text-decoration:underline;margin-top:14px}
 .jump span{display:none}
@@ -180,12 +180,20 @@ nav{margin-top:4px}
 .feature .track{background:#36796b}
 .feature .track b{background:var(--yellow)}
 .feature .bar+.bar b{background:#ff9e93}
+#mail{font-size:15px;color:var(--green);margin-left:20px;text-decoration:underline}
+#mail:before{content:'♥';color:var(--red);margin-right:5px}
+#mail.solved:before{content:'✓';color:var(--green)}
+#picks{display:grid;gap:10px}
+#picks button{min-height:54px;border:2px solid var(--ink);border-radius:12px;background:#fffefa;box-shadow:0 3px var(--ink)}
+#picks button:hover{background:var(--yellow)}
+#picks button:disabled{background:#e6decd;text-decoration:line-through;box-shadow:none}
 @media(max-width:900px){
  #setup{padding:16px 0}
  .pitch .badge{display:none}
  h1{margin:2px 0 0;font-size:clamp(33px,9.5vw,44px)}
- .pitch h1:after{content:'';position:absolute;top:24px;right:6%;width:22%;height:59px;background:linear-gradient(145deg,transparent 49%,var(--ink) 50% 52%,transparent 53%) top right/51% 65% no-repeat,linear-gradient(35deg,transparent 48%,var(--ink) 49% 51%,transparent 52%) left top/52% 65% no-repeat,#ffce3c;border:2px solid;border-radius:5px;transform:rotate(12deg);box-shadow:2px 3px}
- .pitch h1:before{content:'♥';position:absolute;z-index:1;right:12%;top:41px;color:var(--red);font:30px Arial;transform:rotate(14deg);-webkit-text-stroke:1px var(--ink)}
+ #mail{position:absolute;top:17px;right:1%;width:28%;height:80px;align-items:end;font-size:13px;text-underline-offset:2px;z-index:1}
+ #mail:after{content:'';position:absolute;top:4px;width:65%;height:44px;background:linear-gradient(145deg,transparent 49%,var(--ink) 50% 52%,transparent 53%) top right/51% 65% no-repeat,linear-gradient(35deg,transparent 48%,var(--ink) 49% 51%,transparent 52%) left top/52% 65% no-repeat,#ffce3c;border:2px solid var(--ink);border-radius:5px;transform:rotate(8deg);box-shadow:2px 3px var(--ink)}
+ #mail:before{position:absolute;z-index:1;margin:0;top:15px;font:25px Arial;transform:rotate(8deg);-webkit-text-stroke:1px var(--ink)}
  .pitch>p{font-size:14px;margin:6px 0 10px}
  .cardSpace{margin:10px 0 2px;padding:15px 4% 0}
  .cardSpace .card{padding:14px 10px 17px;box-shadow:2px 3px}
@@ -214,8 +222,9 @@ nav{margin-top:4px}
 @media(max-width:359px),(max-height:700px) and (max-width:900px){
  #setup{padding-top:8px}
  .pitch h1{font-size:26px;margin-bottom:7px}
- .pitch h1:after{height:40px;top:13px}
- .pitch h1:before{top:24px;font-size:20px}
+ #mail{top:7px;height:61px;font-size:12px}
+ #mail:after{height:31px}
+ #mail:before{top:11px;font-size:19px}
  .pitch>p{display:none}
  .cardSpace{padding-top:9px;margin-top:7px}
  .cardSpace .card{padding:10px 8px 12px}
@@ -235,8 +244,9 @@ nav{margin-top:4px}
 @media(max-width:900px) and (max-height:735px){
  .pitch>p{display:none}
  .pitch h1{font-size:27px;margin-bottom:8px}
- .pitch h1:after{height:40px;top:13px}
- .pitch h1:before{top:24px;font-size:20px}
+ #mail{top:7px;height:61px;font-size:12px}
+ #mail:after{height:31px}
+ #mail:before{top:11px;font-size:19px}
 }
 @media(max-width:900px) and (max-height:650px){
  #sourceLine{display:none}
@@ -248,6 +258,67 @@ nav{margin-top:4px}
  .cardSpace:has(.modes) .arrows a{pointer-events:auto}
  .modes{width:61%;margin-top:7px}
  .modes button{padding:0 2px;font-size:13px}
+}
+.teamRow{display:flex;gap:10px;align-items:stretch;margin-top:5px}
+.teamRow #begin{margin:0;flex:1}
+#paper{font-size:15px;border:2px solid var(--ink);background:#fffdf7;box-shadow:0 5px var(--ink);border-radius:12px}
+#pitchLine.expired{display:block;color:var(--red)}
+#carry{margin:10px auto 0;background:#ffdc77;border:1px dashed #675119;width:fit-content;padding:3px 10px;font-size:15px;transform:rotate(-1deg)}
+#carry b{padding-left:6px;font-size:17px;color:#8e1c0a}
+#echo{font-size:12px}
+#matchReason:not(:empty){color:var(--green);margin:-3px 0 12px;font-size:14px}
+#carry.caught{box-shadow:0 0 0 2px var(--red);text-decoration:line-through}
+#nextStep{color:var(--green);text-decoration:underline;width:100%;margin-top:6px}
+#write:has(#sealActions:not([hidden])) .start{display:none}
+#passOn{background:#ffe293;border:2px solid;padding:20px;border-radius:16px;box-shadow:3px 4px var(--ink);margin-top:22px}
+#passOn .start{background:var(--green);padding:12px 8px;margin:0 0 12px;font-size:20px}
+.passTitle{font:26px var(--display);color:var(--green)}
+.passTitle span{float:right;font:700 15px 'Malgun Gothic',sans-serif}
+#inherited{color:#972d17}
+#passOn small{display:block;font-size:13px}
+.plainBack{margin-top:10px;text-decoration:underline}
+#mission{position:relative;border:2px solid var(--ink);background:#fffef7;box-shadow:0 4px var(--ink);border-radius:19px;margin:0 0 34px;display:grid;grid-template-columns:1fr 1fr;outline-offset:4px}
+#mission:before,#mission:after{content:'';position:absolute;left:50%;margin-left:-11px;width:20px;height:10px;top:-2px;background:var(--cream);border:2px solid var(--ink);border-top:none;border-radius:0 0 20px 20px}
+#mission:after{top:auto;bottom:-2px;transform:rotate(180deg)}
+.dailyTasks,#diary{padding:28px 32px}
+.dailyTasks{border-right:2px dashed #a9ab8b}
+.dailyTasks h2{font-size:34px}
+#pairCount{display:inline-block;vertical-align:middle;font:bold 16px monospace;background:var(--yellow);padding:4px 8px;border:1.5px solid;letter-spacing:0;transform:rotate(-3deg)}
+#pairTip{font-size:15px;color:#575349;margin:8px 0 14px}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:14px;padding:6px 0;border-top:1px solid #c7c1a9;min-height:49px}
+.task span,.task strong{font-size:14px;color:var(--green)}
+.task strong{text-decoration:underline}
+.task.written strong{color:var(--red);text-decoration:none;transform:rotate(-6deg);border:1px solid;border-radius:100%;padding:3px 7px}
+.bookHead,.bookFoot{display:flex;align-items:center;justify-content:space-between}
+.bookHead strong{font:27px var(--display)}
+.bookFoot #streak:before{content:'쪽지 '}
+#storageTip{color:#655a4d;font-size:13px;margin-top:9px;display:block}
+#downloadStamp{margin-top:10px;width:100%}
+@media(max-width:900px){
+ #album{order:2;margin:0}
+ .teamRow{order:3}
+ .teamRow #begin{order:0}
+ .teamRow #begin{font-size:17px;padding:11px 4px}
+ #paper{font-size:14px}
+ #mission{display:block;margin:10px 0 24px}
+ #mission:before,#mission:after{display:none}
+ .dailyTasks,#diary{padding:18px}
+ .dailyTasks{border-right:0;border-bottom:2px dashed #a9ab8b}
+ .dailyTasks h2{font-size:26px}
+ #pairTip{font-size:14px}
+ #dates{gap:4px}
+ .bookHead strong{font-size:22px}
+ .task{gap:9px}
+ .task span,.task strong,.bookFoot,#storageTip{font-size:12px}
+ #passOn{padding:15px}
+ #carry{margin-top:5px;padding:0 7px;font-size:13px}
+ #carry b{font-size:14px}
+ .envelope{margin-top:4vh}
+}
+@media(max-width:355px){
+ #todayButton{font-size:12px;padding-inline:6px}
+ #help{padding-inline:5px}
+ .logo{font-size:20px}
 }
 @media print{
  @page{size:A4;margin:10mm}

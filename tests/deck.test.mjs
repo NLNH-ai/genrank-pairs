@@ -23,10 +23,15 @@ test('count distinct answers and include a complementary clue',()=>{
  const r=clues('x','a b c d',rows)
  assert.equal(r.base,4)
  assert.equal(r.covered,5)
+ assert.deepEqual(r.echoes,[])
  assert.deepEqual(r.terms.map(t=>t.word),['b','a','d'])
  assert.deepEqual(r.sources,['q'])
  assert.equal(clues('x','a b',rows),null)
  assert.equal(clues('z','a b c',rows),null)
+})
+test('relay clues count answers, not repetitions, and exclude existing words',()=>{
+ const rows=['수사 형사 추적 사건 사건','수사 형사 추적','수사 형사 추적'].map(body=>({body,names:['영화'],slug:'q'}))
+ assert.deepEqual(clues('영화','수사 형사 추적 사건',rows).echoes,[{word:'사건',count:1}])
 })
 test('deal without duplicates, missed words first, no raw answers in cards',()=>{
  const deck=createDeck('film',[{slug:'q',responses:Array(5).fill({names:['기생충','명량'],body:'아카데미 봉준호 작품상 이순신 최민식 해전 private'})}])

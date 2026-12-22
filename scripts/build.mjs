@@ -7,6 +7,7 @@ import {examples} from './practice.mjs'
 import {page} from './page.mjs'
 import {spotlight,discovery} from '../src/rescue.mjs'
 import {icon,mascot} from './art.mjs'
+import {inboxList} from '../src/inbox.mjs'
 import {loadOrders} from './orders.mjs'
 import {makeDeck,cardPage} from './cards.mjs'
 import {caseList,caseFile,puzzle} from './cases.mjs'
@@ -75,14 +76,15 @@ async function build(){
    await bundle({entryPoints:['public/deck.mjs'],outfile:out+'/deck.js',bundle:true,format:'iife',target:'es2020'})
    await copyFile('public/cards.css',out+'/cards.css')
    const sets={}
-   for(const theme of ['film','play']){
-     const deck=await makeDeck(theme,packs.food.week,process.env.GENRANK_API_KEY)
-     sets[theme]=deck
+   for(const theme of ['film','play'])sets[theme]=await makeDeck(theme,packs.food.week,process.env.GENRANK_API_KEY)
+   const roster=Object.fromEntries(Object.entries(sets).map(([theme,data])=>[theme,data.cards.map(c=>c.name)]))
+   sets.film.inbox=inboxList(sets.film.cards)
+   for(const [theme,deck] of Object.entries(sets)){
      for(const [i,card] of deck.cards.entries()){
        const name=theme+'-card-'+i
        const path=i?name+'.html':theme==='film'?'':'games.html'
        paths.unshift(path)
-       await writeFile(out+'/'+(path||'index.html'),cardPage(deck,origin,i))
+       await writeFile(out+'/'+(path||'index.html'),cardPage(deck,origin,i,roster,sets.film.inbox.length>0))
        const graphic=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffce3c"/><rect x="40" y="40" width="1120" height="550" rx="38" stroke="#202923" stroke-width="6" fill="#fffefa"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005644"><text x="100" y="153" font-size="42">짝꿍문구 · 60초 금지어 대결</text><text x="95" y="308" font-size="84">${card.name}</text><text x="100" y="426" fill="#bd301b" font-size="50">${card.terms.map(t=>t.word).join('  ×  ')}</text><text x="100" y="528" font-size="39">세 단어를 빼고 설명할 수 있어요?</text></g><svg x="835" y="70" width="265" height="250">${mascot(theme==='film'?0:4)}</svg></svg>`
        await sharp(Buffer.from(graphic)).png().toFile(out+'/'+name+'.png')
      }
@@ -105,9 +107,15 @@ async function build(){
    <title>짝꿍문구 | 친구가 보낸 한 줄 쪽지</title><meta name="description" content="친구가 세 단어를 피해 작성한 한 줄 힌트로 정답을 추리하세요.">
    <meta property="og:title" content="짝꿍문구 · 비밀 쪽지가 왔어요"><meta property="og:image" content="${origin}/flower.svg"><meta property="og:description" content="친구가 보낸 한 줄 힌트를 보고 정답을 맞혀 보세요.">
    <link rel="canonical" href="${origin}/note.html"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="cards.css"></head>
-   <body><main class="envelope"><div class="badge" id="topic">짝꿍문구</div><h1>친구가 보낸<br><em>한 줄 쪽지</em></h1><p id="clue"></p>
+   <body><main class="envelope"><div class="badge" id="topic">짝꿍문구</div><h1><span id="from">친구가 보낸</span><br><em>한 줄 쪽지</em></h1><p id="clue"></p>
+   <div id="picks" hidden role="group" aria-label="오늘의 영화 고르기"></div>
    <form id="guess" hidden><label for="answer">무엇을 설명했을까요?</label><div><input id="answer" maxlength="80" required><button class="ink">확인</button></div><button id="reveal" type="button">정답 공개</button></form>
-   <h2 role="status" id="reply"></h2><p id="rulesNote"></p><a href="index.html" class="start" id="back">나도 문제 내기 →</a>
+   <h2 role="status" id="reply"></h2><p id="rulesNote"></p>
+   <section id="passOn" hidden><div class="passTitle">답장 릴레이 <span id="leg"></span></div>
+   <p>힌트에서 받은 <strong id="inherited"></strong>까지 피해 새 문제를 내세요.</p>
+   <div id="matchReason"></div><a id="continue" class="start">이 단어로 답장 쓰기 →</a>
+   <small>답장에는 위 단어와 새 힌트만 담겨요.</small></section>
+   <a href="index.html" class="start" id="back">나도 문제 내기 →</a>
    <p>출처: <a href="https://www.genrank.com/ko-kr/">GenRank.com ↗</a> · ${sets.film.week} 시작 주</p></main>
    <script type="application/json" id="sets">${JSON.stringify(sets).replaceAll('<','\\u003c')}</script><script src="note.js"></script></body></html>`)
  }
