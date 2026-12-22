@@ -12,7 +12,7 @@ try{
    page.setDefaultTimeout(4000)
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
-   await page.goto(base)
+   await page.goto(base+'eraser.html')
    const n=await page.locator('nav a').count()
    assert(n>1)
    const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))

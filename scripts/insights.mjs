@@ -13,10 +13,10 @@ export function feature(cards,filename,theme){
  const compare=theme==='film'&&pair
  const target=compare?pair[1]:pick
  const n=target.covered
- const headline=compare?'둘 다 '+n+'개 만점, 새 질문에선?':'‘'+target.name+'’에서 뺄 말은?'
+ const headline=compare?'둘 다 '+n+'개, 검증하니 <span>'+tally(pair[0]).hit+' 대 '+tally(pair[1]).hit+'</span>':'‘'+target.name+'’에서 뺄 말은?'
  const graph=compare?pair.map(c=>bar(c.name,tally(c).hit,n)).join(''):
    bar('기본',target.other,target.otherTotal)+bar('구별',target.focus.other,target.otherTotal)
- const copy=compare?'두 영화 모두 관련 답변에 빠짐없이 걸렸어요. 질문을 하나씩 빼고 기본 금지어를 다시 고르면, 빼 둔 답변에 몇 번 걸릴까요?':
+ const copy=compare?'두 영화 모두 관련 답변이 전부 금지어에 걸렸어요. 질문을 하나씩 빼고 단어를 다시 고른 뒤, 빼 둔 답변에 몇 번 걸리는지 셌어요.':
    '두 조합 모두 관련 답변 '+n+'개를 다 잡아요. 그런데 다른 답변에 걸린 횟수는 이렇게 달라요.'
  const trial=tally(target,'focus')
  const detail=compare?'다른 영화와 덜 겹치는 단어를 고르면 ‘'+target.name+'’은 '+tally(target).hit+'개에서 '+trial.hit+'개로 늘어요.':

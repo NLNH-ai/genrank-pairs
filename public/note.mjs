@@ -13,7 +13,7 @@ else{
    $('guess').hidden=true
    $('reply').textContent=(correct?tries+'번 만에 정답! ':'정답은 ')+card.name
    $('rulesNote').textContent='금지어는 '+card.terms.map(t=>t.word).join(' · ')+'. 관련 AI 답변 '+card.total+'개 중 '+card.covered+'개에 등장한 단어예요.'
-   $('back').href=theme==='film'?'film-card-0.html':'games.html'
+   $('back').href=theme==='film'?'index.html':'games.html'
  }
  $('guess').onsubmit=e=>{
    e.preventDefault()

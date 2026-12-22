@@ -12,15 +12,22 @@ try{
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    page.setDefaultTimeout(4000)
-   await page.goto(base+'film-card-0.html')
+   await page.goto(base)
    await page.evaluate(()=>document.fonts.ready)
    const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await fits()
    const shot=name=>page.screenshot({path:'test-results/'+name+width+'.png'})
    await shot('deck')
+   assert.equal(await page.locator('#write').count(),1)
+   assert.equal(await page.locator('#case').count(),0)
+   await page.locator('footer a[href="eraser.html"]').click()
+   assert.equal(await page.locator('[data-pick]').count(),2)
+   await page.locator('header a[href="index.html"]').click()
+   assert.equal(await page.locator('#write').count(),1)
    await page.click('.jump')
    await shot('analysis')
    await page.click('#finding a')
+   await page.waitForSelector('#focus[aria-pressed="true"]')
    assert.equal(await page.getAttribute('#focus','aria-pressed'),'true')
    const choice=JSON.parse(await page.textContent('#deck'))
    const pick=choice.cards[choice.active]
@@ -93,7 +100,7 @@ try{
  const small=await browser.newPage()
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932]]){
    await small.setViewportSize({width,height})
-   for(const path of ['film-card-0.html','games.html']){
+   for(const path of ['index.html','games.html']){
      await small.goto(base+path)
      const {theme,cards}=JSON.parse(await small.textContent('#deck'))
      for(let i=0;i<cards.length;i++){
@@ -101,9 +108,11 @@ try{
        const result=await small.evaluate(async()=>{
          await document.fonts.ready
          const bottom=document.querySelector('#write .start').getBoundingClientRect().bottom
-         return {overflow:document.documentElement.scrollWidth-innerWidth,below:Math.ceil(bottom-innerHeight)}
+         const hint=document.querySelector('#hint').getBoundingClientRect().height
+         const source=['#sourceLine','.jump span'].some(sel=>document.querySelector(sel).getBoundingClientRect().width>0)
+         return {overflow:document.documentElement.scrollWidth-innerWidth,below:Math.ceil(bottom-innerHeight),hint,source}
        })
-       assert.ok(!result.overflow&&result.below<=0,JSON.stringify({width,i,theme,result}))
+       assert.ok(!result.overflow&&result.below<=0&&result.hint>=44&&result.source,JSON.stringify({width,i,theme,result}))
      }
    }
    console.log(width,'all cards fit')

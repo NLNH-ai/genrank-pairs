@@ -13,16 +13,16 @@ const fruit=`<svg viewBox="0 0 155 116" aria-hidden="true" stroke="#222920" stro
 export function caseList(sets){
  const cases=Object.values(sets).flatMap(({theme,cases,cards,week})=>cases.map(c=>{
    const i=cards.findIndex(card=>card.name===c.name)
-   return {...c,theme,week,card:i===0&&theme==='play'?'games.html':theme+'-card-'+i+'.html'}
+   return {...c,theme,week,card:i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'}
  }))
  return cases.sort((a,b)=>Number(b.name==='할리갈리')-Number(a.name==='할리갈리')||Number(b.name==='국제시장')-Number(a.name==='국제시장'))
 }
-export const caseFile=i=>i?'case-'+i+'.html':'index.html'
+export const caseFile=i=>i?'case-'+i+'.html':'eraser.html'
 export function puzzle(cases,index,origin){
  const c=cases[index],title='질문 지우개 | '+c.name+' · '+c.clue.word+' 단서로 질문 찾기'
  const desc='같은 '+c.name+', 다른 두 질문. GenRank.com AI 답변에서 한쪽에만 등장한 단서 ‘'+c.clue.word+'’. 지워진 질문을 찾아 친구에게 도전하세요.'
  const subject=(c.name.charCodeAt(c.name.length-1)-44032)%28?'이':'가'
- const link=origin+'/'+(index?caseFile(index):'')
+ const link=origin+'/'+caseFile(index)
  const n=cases.length
  const next=caseFile((index+1)%n)
  const url=i=>gen+'q/'+encodeURIComponent(c.sides[i].slug)
@@ -30,7 +30,7 @@ export function puzzle(cases,index,origin){
  <title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${link}">
  <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website"><meta property="og:url" content="${link}"><meta property="og:image" content="${origin}/case-${index}.png">
  <meta name="theme-color" content="#fff7e3"><link rel="icon" href="flower.svg"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="eraser.css"></head><body>
- <header><a href="index.html">${mascot(1)}질문 지우개</a><a href="film-card-0.html">금지어 쪽지 ↗</a></header>
+ <header><a href="${caseFile(0)}">${mascot(1)}질문 지우개</a><a href="index.html">금지어 쪽지 ↗</a></header>
  <div id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main>
  <div class="casebook">
