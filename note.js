@@ -36,7 +36,7 @@
       $("guess").hidden = true;
       $("reply").textContent = (correct ? tries + "\uBC88 \uB9CC\uC5D0 \uC815\uB2F5! " : "\uC815\uB2F5\uC740 ") + card.name;
       $("rulesNote").textContent = "\uAE08\uC9C0\uC5B4\uB294 " + card.terms.map((t) => t.word).join(" \xB7 ") + ". \uAD00\uB828 AI \uB2F5\uBCC0 " + card.total + "\uAC1C \uC911 " + card.covered + "\uAC1C\uC5D0 \uB4F1\uC7A5\uD55C \uB2E8\uC5B4\uC608\uC694.";
-      $("back").href = theme === "film" ? "film-card-0.html" : "games.html";
+      $("back").href = theme === "film" ? "index.html" : "games.html";
     };
     $("guess").onsubmit = (e) => {
       e.preventDefault();

@@ -56,7 +56,7 @@ form{background:#fffdf8;border:2px solid;padding:18px;border-radius:18px;margin:
 form div{margin-top:8px}
 input{background:#fff;border:1px solid;border-radius:8px;min-width:0;flex:1;padding:10px}
 output{color:var(--red);display:block;margin-top:6px}
-footer{font-size:14px;border-top:1px solid;justify-content:center;gap:22px;padding:16px 0}
+footer{font-size:14px;border-top:1px solid;justify-content:center;flex-wrap:wrap;gap:0 22px;padding:16px 0}
 dialog{width:min(92vw,440px);background:var(--cream);border:2px solid;border-radius:20px;color:inherit;padding:28px}
 dialog::backdrop{background:#162921ad}
 .playing #setup,.playing #lab,.playing header,.playing footer{display:none}
@@ -102,7 +102,7 @@ dialog::backdrop{background:#162921ad}
  #round .card{padding-block:23px}
 }
 #write{background:repeating-linear-gradient(#fffef7 0 31px,#dbe5de 31px 32px);margin:17px 0 8px;padding:15px;box-shadow:3px 4px var(--ink);transform:rotate(-.4deg)}
-#write input{width:100%;display:block;margin-top:8px}
+#write input{width:100%;display:block;margin-top:8px;min-height:44px}
 #write [hidden]{display:none!important}
 #write .start{margin-top:8px;font-size:20px;padding:11px}
 #write small{display:block;font-size:12px;color:#57504c;margin-top:8px}
@@ -139,7 +139,7 @@ nav{margin-top:4px}
 .cardSpace .card{padding:28px 22px 35px;transform:rotate(-1deg)}
 .cardSpace .card:before{border:2px dashed #c4bba9;inset:8px}
 .cardSpace .label{margin:0 0 12px;justify-content:center;gap:8px}
-.cardSpace .label small{margin:0;font:bold 13px monospace}
+.cardSpace .label small{display:none;margin:0;font:bold 13px monospace}
 .cardSpace h2{font-size:clamp(34px,4.2vw,56px);padding:8px 0}
 .stamp{width:22%;right:-5%;top:-8%;transform:rotate(10deg)}
 .cardSpace .ban{margin:16px 0 12px;padding-top:16px}
@@ -154,7 +154,9 @@ nav{margin-top:4px}
 .modes [aria-pressed=true]{color:white;background:var(--green)}
 #album{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;margin-top:5px}
 #nextBlank{text-decoration:underline}
-.jump{position:absolute;bottom:6%;right:0;width:47%;font-size:16px;color:var(--green);text-decoration:underline}
+.jump{width:100%;font-size:16px;color:var(--green);text-decoration:underline;margin-top:14px}
+.jump span{display:none}
+.byline{grid-column:1/-1;color:var(--green);font-size:14px;margin-bottom:-16px}
 .envelope h1{margin-top:21px}
 .envelope #reply{margin-top:20px}
 #lab{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
@@ -162,7 +164,8 @@ nav{margin-top:4px}
 .feature,.compare{padding:26px;font-size:16px}
 .feature{background:var(--green);color:#fffdf5;border:2px solid var(--ink);border-radius:20px;box-shadow:0 5px var(--ink)}
 #lab .feature small{color:var(--yellow)}
-#lab h2{font-size:clamp(26px,3vw,36px)}
+#lab h2{font-size:clamp(26px,3vw,36px);text-wrap:balance}
+.feature h2 span{white-space:nowrap;color:var(--yellow)}
 #lab .feature a{border-radius:10px;background:var(--yellow);color:var(--ink);padding:8px 16px;text-decoration:none}
 .compare{padding-inline:0}
 .compare section{padding:14px 0;border-block-start:1px dashed #ac9779}
@@ -196,7 +199,9 @@ nav{margin-top:4px}
  .arrows a{width:44px}
  #sourceLine{font-size:13px}
  .modes{margin:9px auto 0}
- .jump{position:static;order:1;width:100%;font-size:14px}
+ .postcard{display:contents}
+ .jump{margin-top:0;order:1;font-size:14px}
+ .byline{font-size:12px;margin:0 0 10px}
  #lab{display:block;padding:16px 0}
  .feature,.compare{font-size:15px}
  .feature{padding:20px}
@@ -223,9 +228,6 @@ nav{margin-top:4px}
  #write input{padding:6px}
  #write .start{margin-top:6px}
 }
-@media(min-width:901px) and (max-width:1100px){
- .jump{bottom:3%}
-}
 @media(hover:hover){
  .arrows a:hover,.feature a:hover{transform:translateY(-2px)}
  .start:hover,.ink:hover{filter:brightness(1.12)}
@@ -238,6 +240,9 @@ nav{margin-top:4px}
 }
 @media(max-width:900px) and (max-height:650px){
  #sourceLine{display:none}
+ .jump span{display:inline;white-space:pre}
+ .jump{font-size:12px}
+ .cardSpace:has(.modes) .label small{display:inline}
  .cardSpace{padding-bottom:8px}
  .cardSpace:has(.modes) .arrows{position:absolute;bottom:6px;left:2.5%;width:95%;justify-content:space-between;font-size:0;gap:0;pointer-events:none}
  .cardSpace:has(.modes) .arrows a{pointer-events:auto}
