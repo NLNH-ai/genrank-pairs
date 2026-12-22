@@ -1,6 +1,32 @@
-# 짝꿍문구
+# 짝꿍문구 — 질문 지우개, AI의 단어로 사라진 질문 찾기
 
-[한국 영화 금지어](https://nlnh-ai.github.io/genrank-pairs/) · [보드게임 금지어](https://nlnh-ai.github.io/genrank-pairs/games.html) · [33초 시연 영상](https://nlnh-ai.github.io/genrank-pairs/demo.mp4)
+[지워진 질문 찾기](https://nlnh-ai.github.io/genrank-pairs/) · [국제시장 사건](https://nlnh-ai.github.io/genrank-pairs/case-1.html) · [시연 영상](https://nlnh-ai.github.io/genrank-pairs/demo.mp4)
+
+모임을 여는 사람이 첫 3분에 친구들과 풀 수 있는 추리 게임입니다. 같은 이름이 나온 AI 답변에서 질문을 지웠습니다. 두 질문에 직접 적히지 않은 단어가 어느 쪽 답변에만 남았는지 맞혀 보세요.
+
+할리갈리가 등장한 AI 답변을 모으자 의외의 차이가 보였습니다. 아이와 가족이 함께 할 게임을 물었을 때 ‘과일’은 4개 중 4개에, 가성비 좋은 게임을 물었을 때는 3개 중 0개에 등장했습니다. 화면에서 ‘카드’로 바꾸면 4/4 대 2/3으로 차이가 줄어듭니다. 어느 질문에도 ‘과일’이나 ‘카드’는 없었습니다.
+
+‘국제시장’에서는 방향까지 뒤집힙니다. 천만 관객 영화와 가족 영화를 묻는 두 질문에서 ‘아버지’는 0/6 대 2/3, ‘흥행’은 3/6 대 0/3입니다. 두 단어 모두 질문을 그대로 따라 쓴 표현이 아닙니다. 같은 이름이 나온 횟수만으로는 사라지는 차이를, 지워진 질문을 복원하는 단서로 썼습니다.
+
+<img src="media/eraser.png" width="272" alt="할리갈리 질문 두 개와 과일 단서"> <img src="media/solved.png" width="272" alt="과일이 나온 답변의 비율 비교와 단어 바꾸기">
+
+정답을 열면 점 하나가 답변 하나입니다. 단어별로 직접 눌러 등장 비율 차이를 비교하고 두 질문의 GenRank.com 원문을 열 수 있습니다. 친구에게 같은 문제를 보내거나 방금 맞힌 제목으로 금지어 쪽지를 낼 수 있어요. 여덟 사건의 첫 추리 기록은 기기에 남고, 아직 풀지 않은 사건이 이어집니다. 오늘의 사건은 한국 시각 자정에 바뀝니다.
+
+GenRank.com API의 2026년 12월 20일 시작 주 한국 영화·보드게임 16문항, 이름이 추출된 답변 95개를 사용했습니다. 같은 이름이 두 질문에 각각 3번 이상 나온 경우만 남깁니다. 고정 후보 중 질문에 그대로 적힌 말은 제외하고 한쪽에서만 2회 이상 나온 말 가운데 등장 비율 차이가 가장 큰 사례를 이름별로 뽑았습니다. 한 답변 안의 반복은 한 번으로 셉니다. 본문 전체에서 찾아 다른 대상을 설명한 말도 포함될 수 있습니다. 차이가 큰 사례를 의도적으로 고른 작은 표본이므로 인과관계로 해석할 수 없습니다.
+
+### 실행과 출처
+
+Node.js 22.13 이상에서 `npm ci` 후 `.env.local`에 `GENRANK_API_KEY`를 지정합니다. `npm run live`로 실측판을 생성하고 `node scripts/serve.mjs live`로 실행합니다. `npm test`는 단위 검사, `node tests/eraser.mjs`는 320×568, 375×667, 390×844, 430×932, 1366×860 크기의 브라우저에서 추리와 결과, 단어 변경, 기록을 검사합니다. 실기기 검사는 포함하지 않습니다.
+
+GenRank.com에서 다음 세 경로를 읽습니다. API 키와 답변 본문은 공개 빌드에 넣지 않습니다.
+
+- 측정 주차 확인에 `GET /api/v2/runs?language=ko`
+- 한국 영화와 보드게임 추리에 `GET /api/v2/questions/{slug}/results?language=ko&week=YYYY-MM-DD`
+- 스티커 퍼즐의 분류별 연결에 `GET /api/v2/categories/{key}/graph?language=ko&nodes=24&min_answers=1&domains=1`
+
+### 한 줄 쪽지와 모임 대결
+
+[한국 영화 금지어](https://nlnh-ai.github.io/genrank-pairs/film-card-0.html) · [보드게임 금지어](https://nlnh-ai.github.io/genrank-pairs/games.html)
 
 ## AI 답변 10개가 모두 걸린 금지어, 내 한 줄은 통과할까?
 

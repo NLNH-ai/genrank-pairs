@@ -21,7 +21,7 @@ function diary(mark=false){
  const next=cards.map((_,i)=>(active+i+1)%cards.length).find(i=>!done.has(cards[i].name))
  $('nextBlank').hidden=next===undefined||next===active
  $('nextBlank').textContent='빈 카드로 →'
- $('nextBlank').href=next?theme+'-card-'+next+'.html':theme==='film'?'index.html':'games.html'
+ $('nextBlank').href=next?theme+'-card-'+next+'.html':theme==='film'?'film-card-0.html':'games.html'
  const storage='jjakkung-note-days'
  let days=[]
  try{
@@ -31,7 +31,7 @@ function diary(mark=false){
  const progress=stamps(mark?[...days,day]:days,day)
  if(mark)try{localStorage.setItem(storage,JSON.stringify(progress.days))}catch{}
  const index=day%cards.length
- $('dailyLink').href=index?theme+'-card-'+index+'.html':theme==='film'?'index.html':'games.html'
+ $('dailyLink').href=index?theme+'-card-'+index+'.html':theme==='film'?'film-card-0.html':'games.html'
  $('dailyLink').textContent='오늘의 카드 · '+cards[index].name+' ↗'
  $('streak').textContent=progress.streak+'일 연속'
  $('dates').replaceChildren(...progress.week.map((checked,i)=>{

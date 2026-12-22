@@ -1,4 +1,5 @@
 import {feature,comparison} from './insights.mjs'
+import {mysteries} from '../src/eraser.mjs'
 import {readFile,writeFile} from 'node:fs/promises'
 import {createDeck,themes} from '../src/deck.mjs'
 import {categories} from '../src/api.mjs'
@@ -8,7 +9,7 @@ const slugs={
  play:['board-games-families-kids-ko','baby-boardgames-best-general','baby-boardgames-best-toddler-boardgames-2','baby-boardgames-best-toddler-boardgames','board-games-offer-value-price-ko','baby-boardgames-transactional-toddler-boardgames','baby-boardgames-best-memory-games','baby-boardgames-best-educational-games']
 }
 export async function makeDeck(theme,week,key){
- const path='.cache/cards-v3-'+theme+'-'+week+'.json'
+ const path='.cache/cards-v4-'+theme+'-'+week+'.json'
  const saved=await readFile(path,'utf8').then(JSON.parse).catch(()=>null)
  if(saved?.cards?.length&&saved.week===week)return saved
  const questions=[]
@@ -17,20 +18,21 @@ export async function makeDeck(theme,week,key){
    if(!res.ok)throw Error('금지어 질문 응답 오류 '+res.status)
    const raw=await res.json()
    if(raw.question?.slug!==slug||raw.week_start!==week)throw Error('잘못된 질문 주차')
-   questions.push({slug,responses:raw.responses.filter(x=>x.status==='ok'&&x.entities.length&&x.response_text).map(x=>({names:x.entities.map(e=>e.name),body:x.response_text}))})
+   const text=raw.question.text??raw.question.question??raw.question.title
+   if(typeof text!=='string'||!text.trim())throw Error('질문 제목 누락')
+   questions.push({slug,text,responses:raw.responses.filter(x=>x.status==='ok'&&x.entities.length&&x.response_text).map(x=>({names:x.entities.map(e=>e.name),body:x.response_text}))})
  }
  const cards=createDeck(theme,questions)
  if(cards.length<4)throw Error('카드에 쓸 근거 부족')
- const data={theme,week,cards,count:questions.reduce((n,q)=>n+q.responses.length,0)}
+ const data={theme,week,cards,count:questions.reduce((n,q)=>n+q.responses.length,0),cases:mysteries(themes[theme].pool,questions)}
  await writeFile(path,JSON.stringify(data))
  return data
 }
 const site='https://www.genrank.com/ko-kr/'
 export function cardPage({week,cards,theme,count},origin,active=0){
  const label=themes[theme].label
- const root=theme==='film'&&!active
- const filename=i=>i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'
- const url=origin+'/'+(root?'':filename(active))
+ const filename=i=>i?theme+'-card-'+i+'.html':theme==='film'?'film-card-0.html':'games.html'
+ const url=origin+'/'+filename(active)
  const card=cards[active]
  const discovery=feature(cards,filename,theme)
  const title='짝꿍문구 | '+label+' 금지어 카드 · '+card.name
@@ -46,7 +48,7 @@ export function cardPage({week,cards,theme,count},origin,active=0){
  <div class="badge">한 줄 쪽지 게임</div>
  <h1>이 세 단어 없이<br><em>친구가 맞힐까?</em></h1>
  <p>정답과 빨간 단어를 피해 힌트를 써 보세요.</p>
- <nav><a href="index.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a></nav>
+ <nav><a href="film-card-0.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a></nav>
  <form id="write"><label for="hint">나의 한 줄 쪽지</label><span id="counter">0 / 80</span><input id="hint" maxlength="80" required placeholder="친구에게 줄 힌트 6자 이상"><button class="start">쪽지 봉인하기 →</button>
  <output id="notice" role="status"></output><div id="sealActions" hidden><button type="button" class="ink" id="copyHint">친구에게 낼 링크 복사</button><button type="button" id="previewHint">미리 풀기</button></div>
  <input id="manual" readonly aria-label="복사할 주소" hidden>

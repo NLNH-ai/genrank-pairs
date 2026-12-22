@@ -12,7 +12,7 @@ try{
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    page.setDefaultTimeout(4000)
-   await page.goto(base)
+   await page.goto(base+'film-card-0.html')
    await page.evaluate(()=>document.fonts.ready)
    const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await fits()
@@ -34,7 +34,7 @@ try{
    await page.click('#previewHint')
    await page.click('#reveal')
    assert.ok((await page.innerText('#rulesNote')).includes(pick.focus.terms[0].word))
-   await page.goto(base)
+   await page.goto(base+'film-card-0.html')
    assert.match(await page.innerText('#progress'),/1 \/ /)
    await page.evaluate(()=>localStorage.clear())
    await page.reload()
@@ -93,7 +93,7 @@ try{
  const small=await browser.newPage()
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932]]){
    await small.setViewportSize({width,height})
-   for(const path of ['index.html','games.html']){
+   for(const path of ['film-card-0.html','games.html']){
      await small.goto(base+path)
      const {theme,cards}=JSON.parse(await small.textContent('#deck'))
      for(let i=0;i<cards.length;i++){
@@ -110,7 +110,7 @@ try{
  }
  const p=await browser.newPage()
  await p.clock.install()
- await p.goto(base)
+ await p.goto(base+'film-card-0.html')
  await p.click('#begin')
  await p.click('#round .start')
  await p.clock.fastForward(61000)

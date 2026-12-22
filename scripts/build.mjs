@@ -9,6 +9,7 @@ import {spotlight,discovery} from '../src/rescue.mjs'
 import {icon,mascot} from './art.mjs'
 import {loadOrders} from './orders.mjs'
 import {makeDeck,cardPage} from './cards.mjs'
+import {caseList,caseFile,puzzle} from './cases.mjs'
 import {lunchPage,snack} from './lunch-page.mjs'
 
 const practice=process.argv.includes('--practice')
@@ -79,7 +80,7 @@ async function build(){
      sets[theme]=deck
      for(const [i,card] of deck.cards.entries()){
        const name=theme+'-card-'+i
-       const path=i?name+'.html':theme==='film'?'':'games.html'
+       const path=i||theme==='film'?name+'.html':'games.html'
        paths.unshift(path)
        await writeFile(out+'/'+(path||'index.html'),cardPage(deck,origin,i))
        const graphic=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffce3c"/><rect x="40" y="40" width="1120" height="550" rx="38" stroke="#202923" stroke-width="6" fill="#fffefa"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005644"><text x="100" y="153" font-size="42">짝꿍문구 · 60초 금지어 대결</text><text x="95" y="308" font-size="84">${card.name}</text><text x="100" y="426" fill="#bd301b" font-size="50">${card.terms.map(t=>t.word).join('  ×  ')}</text><text x="100" y="528" font-size="39">세 단어를 빼고 설명할 수 있어요?</text></g><svg x="835" y="70" width="265" height="250">${mascot(theme==='film'?0:4)}</svg></svg>`
@@ -88,6 +89,16 @@ async function build(){
    }
    const poster=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fcf3dc"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005a46"><text x="70" y="110" font-size="44">짝꿍문구 · LUNCH CLUB</text><text x="62" y="234" font-size="76" fill="#b92c1d">내 점심 짝꿍은 어떤 AI일까?</text></g>${[0,1,2].map(i=>snack(i).replace('<svg ',`<svg x="${80+360*i}" y="270" width="295" height="285" `)).join('')}</svg>`
    await sharp(Buffer.from(poster)).png().toFile(out+'/lunch.png')
+   const cases=caseList(sets)
+   if(!cases.length)throw Error('질문 두 개를 견줄 자료 부족')
+   await bundle({entryPoints:['public/eraser.mjs'],outfile:out+'/eraser.js',bundle:true,format:'iife',target:'es2020'})
+   await copyFile('public/eraser.css',out+'/eraser.css')
+   for(const [i,c] of cases.entries()){
+     paths.push(i?caseFile(i):'')
+     await writeFile(out+'/'+caseFile(i),puzzle(cases,i,origin))
+     const og=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffcc42"/><rect x="40" y="40" width="1120" height="550" rx="36" fill="#fff8e6" stroke="#202821" stroke-width="6"/><g font-family="Malgun Gothic,sans-serif" font-weight="bold" fill="#005644"><text x="100" y="160" font-size="44">짝꿍문구 · 질문 지우개 #${i+1}</text><text x="96" y="310" font-size="86">${c.name}</text><text x="96" y="412" fill="#bd341f" font-size="58">‘${c.clue.word}’ 단서로 질문 찾기</text><text x="100" y="520" font-size="38">같은 이름, 다른 두 질문 · 출처: GenRank.com</text></g><svg x="800" y="92" width="290" height="240">${mascot(1)}</svg></svg>`
+     await sharp(Buffer.from(og)).png().toFile(out+'/case-'+i+'.png')
+   }
    paths.push('note.html')
    await bundle({entryPoints:['public/note.mjs'],outfile:out+'/note.js',bundle:true,format:'iife',target:'es2020'})
    await writeFile(out+'/note.html',`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -102,7 +113,7 @@ async function build(){
  }
  if(!practice){
    const versions=new Map()
-   for(const asset of ['cards.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
+   for(const asset of ['eraser.css','eraser.js','cards.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
      versions.set(asset,createHash('sha256').update(await readFile(out+'/'+asset)).digest('hex').slice(0,12))
    }
    for(const path of paths){
