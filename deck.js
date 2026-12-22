@@ -22,6 +22,9 @@
     while (dates.has(today - streak)) streak++;
     return { streak, week: Array.from({ length: 7 }, (_, i) => dates.has(today - 6 + i)), days: Array.from(dates) };
   }
+  function variant(card2, focus) {
+    return focus && card2.focus ? { ...card2, ...card2.focus } : card2;
+  }
 
   // src/letters.mjs
   function koreaDay(now) {
@@ -32,8 +35,29 @@
   var $ = (id) => document.getElementById(id);
   var { cards, theme, active, week } = JSON.parse($("deck").textContent);
   var link = "";
+  var current = () => variant(cards[active], $("focus")?.getAttribute("aria-pressed") === "true");
   function diary(mark = false) {
     const day = koreaDay(Date.now());
+    const albumKey = "jjakkung-stamps-" + theme;
+    let album = [];
+    try {
+      const value = JSON.parse(localStorage.getItem(albumKey));
+      if (Array.isArray(value)) album = value;
+    } catch {
+    }
+    const done = new Set(cards.filter((c) => album.includes(c.name)).map((c) => c.name));
+    if (mark) {
+      done.add(cards[active].name);
+      try {
+        localStorage.setItem(albumKey, JSON.stringify([...done]));
+      } catch {
+      }
+    }
+    $("progress").textContent = done.size === cards.length ? "\uC804\uBD80 \uBD09\uC778\uD588\uC5B4\uC694!" : (theme === "film" ? "\uD55C\uAD6D \uC601\uD654" : "\uBCF4\uB4DC\uAC8C\uC784") + " \uBD09\uC778 " + done.size + " / " + cards.length + "\uC7A5";
+    const next = cards.map((_, i) => (active + i + 1) % cards.length).find((i) => !done.has(cards[i].name));
+    $("nextBlank").hidden = next === void 0 || next === active;
+    $("nextBlank").textContent = "\uBE48 \uCE74\uB4DC\uB85C \u2192";
+    $("nextBlank").href = next ? theme + "-card-" + next + ".html" : theme === "film" ? "index.html" : "games.html";
     const storage = "jjakkung-note-days";
     let days = [];
     try {
@@ -63,18 +87,23 @@
   $("write").onsubmit = (e) => {
     e.preventDefault();
     const line = $("hint").value.trim();
-    const { hits, ok } = inspect(cards[active], line);
+    const { hits, ok } = inspect(current(), line);
     $("notice").textContent = ok ? "\uD1B5\uACFC! \uC624\uB298 \uB3C4\uC7A5\uC744 \uCC0D\uC5C8\uC5B4\uC694. \uCE5C\uAD6C\uC5D0\uAC8C\uB294 \uD78C\uD2B8\uB9CC \uBCF4\uC5EC\uC694." : hits.length ? "\uC774 \uB9D0\uC740 \uBC14\uAFD4 \uBCFC\uAE4C\uC694? " + hits.join(" \xB7 ") : "\uC11C\uB85C \uB2E4\uB978 \uAE00\uC790\uB97C \uC368\uC11C 6\uC790 \uC774\uC0C1\uC73C\uB85C \uC124\uBA85\uD574 \uC8FC\uC138\uC694.";
     $("sealActions").hidden = !ok;
     if (!ok) return;
     diary(true);
     const url = new URL("note.html", location.href);
     url.hash = new URLSearchParams({ w: week, set: theme, n: active, hint: line }).toString();
+    if (current() !== cards[active]) url.hash += "&mode=focus";
     link = url.href;
   };
   $("hint").oninput = () => {
     $("manual").hidden = $("sealActions").hidden = true;
-    $("notice").textContent = "";
+    const line = $("hint").value;
+    const { hits } = inspect(current(), line);
+    $("counter").textContent = line.length + " / 80";
+    $("notice").textContent = hits.length ? "\uBC14\uAFC0 \uB9D0 \xB7 " + hits.join(" \xB7 ") : "";
+    [...$("words").children].forEach((el) => el.classList.toggle("caught", hits.includes(el.textContent)));
   };
   $("previewHint").onclick = () => location.assign(link);
   $("copyHint").onclick = async () => {
@@ -135,7 +164,7 @@
   var results;
   var stop;
   var until;
-  var current;
+  var current2;
   var buttons = [...document.querySelectorAll("#tokens button")];
   var mask = 7;
   var testSentence = () => {
@@ -144,15 +173,44 @@
     const hits = [card.name, ...card.terms.filter((_, i) => mask & 1 << i).map((t) => t.word)].filter((w) => line.includes(simplify(w)));
     $2("verdict").textContent = !line ? "\uC124\uBA85\uC744 \uC785\uB825\uD574 \uC8FC\uC138\uC694." : hits.length ? "\uC557, \uC774 \uB9D0\uC744 \uC37C\uC5B4\uC694! " + hits.join(" \xB7 ") : "\uD1B5\uACFC! \uC120\uD0DD\uD55C \uAE08\uC9C0\uC5B4\uC640 \uC815\uB2F5\uC744 \uD53C\uD588\uC5B4\uC694.";
   };
-  buttons.forEach((b, i) => b.onclick = () => {
-    mask ^= 1 << i;
-    b.setAttribute("aria-pressed", Boolean(mask & 1 << i));
+  function refresh() {
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", Boolean(mask & 1 << i)));
     const n = card.hits.filter((h) => h & mask).length;
     $2("coverage").textContent = n + "\uAC1C";
     [...$2("marks").children].forEach((dot, j) => dot.classList.toggle("hit", Boolean(card.hits[j] & mask)));
     $2("extra").textContent = "\uAE08\uC9C0\uC5B4\uAC00 \uC5C6\uB294 \uB2F5\uBCC0 " + (card.total - n) + "\uAC1C \xB7 \uAC19\uC740 \uB2F5\uBCC0\uC740 \uD55C \uBC88\uB9CC \uC138\uC694. \uC2E4\uC81C \uB300\uACB0\uC740 \uC138 \uB2E8\uC5B4 \uBAA8\uB450 \uAE08\uC9C0!";
     if ($2("sentence").value) testSentence();
+  }
+  buttons.forEach((b, i) => b.onclick = () => {
+    mask ^= 1 << i;
+    refresh();
   });
+  if (card.focus) {
+    let select = function(focus) {
+      card = variant(cards2[active2], focus);
+      $2("regular").setAttribute("aria-pressed", !focus);
+      $2("focus").setAttribute("aria-pressed", focus);
+      $2("modeLabel").textContent = focus ? "\uAD6C\uBCC4" : "\uAE30\uBCF8";
+      $2("switchMode").textContent = (focus ? "\uAE30\uBCF8" : "\uAD6C\uBCC4") + " \uC870\uD569\uC73C\uB85C \uCABD\uC9C0 \uC4F0\uAE30 \u2191";
+      $2("sourceLine").textContent = "GenRank.com \xB7 \uB2E4\uB978 \uB2F5\uBCC0\uACFC \uACB9\uCE68 " + card.other + " / " + card.otherTotal + " \u2198";
+      buttons.forEach((b, i) => {
+        const t = card.terms[i];
+        b.textContent = t.word + " \xB7 " + t.count + "\uAC74";
+        $2("words").children[i].textContent = t.word;
+      });
+      mask = 7;
+      refresh();
+      $2("hint").oninput();
+    };
+    $2("regular").onclick = () => select(false);
+    $2("focus").onclick = () => select(true);
+    $2("switchMode").onclick = () => {
+      select(card === cards2[active2]);
+      $2("cardSpace").scrollIntoView({ block: "center" });
+      $2("hint").focus({ preventScroll: true });
+    };
+    select(new URLSearchParams(location.search).get("mode") === "focus");
+  }
   $2("practice").onsubmit = (e) => {
     e.preventDefault();
     testSentence();
@@ -208,7 +266,7 @@
       button("\uC900\uBE44 \uC644\uB8CC \xB7 60\uCD08 \uC2DC\uC791", () => {
         until = Date.now() + 6e4;
         stop = setInterval(tick, 200);
-        current = 0;
+        current2 = 0;
         draw();
       }, "start"),
       button("\uB300\uACB0 \uADF8\uB9CC\uB450\uAE30", close)
@@ -234,8 +292,8 @@
     $2("seconds").textContent = remaining + "\uCD08";
   }
   function draw() {
-    const item = queue[team * perTeam + current];
-    const heading = node("div", teamName() + " \xB7 " + (current + 1) + " / " + perTeam, "heading");
+    const item = queue[team * perTeam + current2];
+    const heading = node("div", teamName() + " \xB7 " + (current2 + 1) + " / " + perTeam, "heading");
     const clock = node("b", "");
     clock.id = "seconds";
     heading.append(clock);
@@ -249,7 +307,7 @@
           return;
         }
         results[team].push({ name: item.name, label });
-        if (++current === perTeam) finish();
+        if (++current2 === perTeam) finish();
         else draw();
       }));
     }

@@ -6,12 +6,18 @@
     const hits = [card.name, ...card.terms.map((t) => t.word)].filter((s) => phrase.includes(clean(s)));
     return { hits, ok: !hits.length && phrase.length >= 6 && new Set(phrase).size >= 3 && line.length <= 80 };
   }
+  function variant(card, focus) {
+    return focus && card.focus ? { ...card, ...card.focus } : card;
+  }
   function readNote(hash, decks2) {
     const q = new URLSearchParams(hash.slice(1));
     const theme = q.get("set"), week = q.get("w"), i = q.get("n"), text = q.get("hint");
     if (!["film", "play"].includes(theme) || !/^[0-9]{1,2}$/.test(i) || week !== decks2[theme].week || !text) return null;
-    const card = decks2[theme].cards[Number(i)];
-    if (!card || !inspect(card, text).ok) return null;
+    const original = decks2[theme].cards[Number(i)];
+    const focus = q.get("mode") === "focus";
+    if (!original || focus && !original.focus) return null;
+    const card = variant(original, focus);
+    if (!inspect(card, text).ok) return null;
     return { card, text, theme };
   }
 
