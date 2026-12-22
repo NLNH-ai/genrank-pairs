@@ -57,7 +57,7 @@
     const next = cards.map((_, i) => (active + i + 1) % cards.length).find((i) => !done.has(cards[i].name));
     $("nextBlank").hidden = next === void 0 || next === active;
     $("nextBlank").textContent = "\uBE48 \uCE74\uB4DC\uB85C \u2192";
-    $("nextBlank").href = next ? theme + "-card-" + next + ".html" : theme === "film" ? "index.html" : "games.html";
+    $("nextBlank").href = next ? theme + "-card-" + next + ".html" : theme === "film" ? "film-card-0.html" : "games.html";
     const storage = "jjakkung-note-days";
     let days = [];
     try {
@@ -71,7 +71,7 @@
     } catch {
     }
     const index = day % cards.length;
-    $("dailyLink").href = index ? theme + "-card-" + index + ".html" : theme === "film" ? "index.html" : "games.html";
+    $("dailyLink").href = index ? theme + "-card-" + index + ".html" : theme === "film" ? "film-card-0.html" : "games.html";
     $("dailyLink").textContent = "\uC624\uB298\uC758 \uCE74\uB4DC \xB7 " + cards[index].name + " \u2197";
     $("streak").textContent = progress.streak + "\uC77C \uC5F0\uC18D";
     $("dates").replaceChildren(...progress.week.map((checked, i) => {
