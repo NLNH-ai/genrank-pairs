@@ -98,5 +98,5 @@ export function theater(pack,level,origin,rewind,archive,previous=false){
  <nav>${levels.map(l=>`<a href="${path(l)}" data-id="${l.id}"${l===level?' aria-current="page"':''}>${l.title}</a>`).join('')}</nav>
  <a class="next" href="${path(next)}">${next.title} 도전하기 →</a></section></main>
  <footer><a href="film-card-0.html">금지어 쪽지</a><a href="eraser.html">질문 지우개</a><a href="lunch.html">점심 짝꿍</a><a href="sticker.html">스티커</a></footer>
- <script type="application/json" id="show">${json({week,level,prior:compare?rewind.prior:[],weekly,previous,back,repeat:canRepeat?repeat:null})}</script><script src="stage.js"></script></body></html>`
+ <script type="application/json" id="show">${json({week,level,prior:compare?rewind.prior:[],weekly,previous,back,repeat:canRepeat?repeat:null})}</script><script src="stage.js"></script></body></html>`.replace(/ +$/gm,'')
 }
