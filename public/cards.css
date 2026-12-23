@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--ink:#202923;--cream:#fff6df;--red:#c43220;--green:#005644;--yellow:#ffce3c;--display:'Black Han Sans','Malgun Gothic',sans-serif}
+:root{--ink:#102f32;--cream:#e3f4ee;--red:#b93827;--green:#05584e;--yellow:#ffd148;--paper:#fffdf3;--display:'Black Han Sans','Malgun Gothic',sans-serif}
 body{margin:0;color:var(--ink);background:var(--cream);font:600 17px/1.55 'Malgun Gothic',sans-serif;letter-spacing:-.04em;word-break:keep-all;overflow-wrap:anywhere}
 button,a,input{font:inherit;letter-spacing:inherit;color:inherit;text-underline-offset:4px;touch-action:manipulation}
 button,a{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
@@ -9,37 +9,27 @@ a{text-decoration:none}
 :focus-visible{outline:3px solid #2162ce;outline-offset:3px}
 header,footer,main,#health{width:min(1040px,92%);margin:auto}
 header,footer,.logo,.label,.arrows,.heading,nav,.judge,#tokens,form div{display:flex;justify-content:space-between;align-items:center;gap:10px}
-header{padding:12px 0;border-bottom:2px solid}
+header{padding:12px 0}
 .logo{font:29px var(--display);color:var(--green);margin-right:auto}
 .logo svg{width:46px}
 .ink,.start,.judge button{background:var(--green);color:white;border:2px solid var(--ink);border-radius:12px;padding:8px 16px;font-weight:bold}
-#setup{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8%;padding:54px 0 58px}
 h1,h2,.start,.word{font:400 clamp(40px,5vw,67px)/1.08 var(--display);letter-spacing:-.052em;margin:0}
 h1{margin:22px 0 15px}
 h2{font-size:clamp(32px,3.4vw,50px)}
 p{margin:12px 0}
 em,.ban,.word b{color:var(--red);font-style:normal}
-.badge{background:var(--yellow);border:2px solid;padding:4px 12px;display:inline-block;transform:rotate(-2deg);font-weight:800;font-size:15px}
-nav{justify-content:start;margin-top:24px}
-nav a,#tokens button{border:1.5px solid;border-radius:50px;padding:6px 17px;font-size:16px}
-nav a[aria-current]{background:var(--green);border-color:var(--green);color:white}
+#tokens button{border:1.5px solid;border-radius:50px;padding:6px 17px;font-size:16px}
 .start{width:100%;margin-top:14px;font-size:24px;background:var(--red);padding:18px;box-shadow:0 5px var(--ink)}
 .start:active,.judge button:active{transform:translateY(3px);box-shadow:none}
 #saved{font-size:14px;color:var(--green)}
 #retryMiss{margin-top:10px;text-decoration:underline}
-.cardSpace{background-color:#ffcb43;background-image:radial-gradient(#e9aa25 1.6px,transparent 1.7px);background-size:14px 14px;border-radius:30px;border:2px solid;padding:34px 55px 8px;box-shadow:0 6px var(--ink)}
 .card{position:relative;isolation:isolate;text-align:center;background:#fffefa;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px var(--ink);padding:18px 24px 26px}
-.cardSpace .card{transform:rotate(-2deg);box-shadow:5px 7px var(--ink)}
-.cardSpace .card:before{content:'';position:absolute;inset:7px;border:1px dashed #b4aa92;border-radius:15px;z-index:-1}
-.stamp{position:absolute;width:29%;top:-25px;right:-15%;transform:rotate(16deg);filter:drop-shadow(1px 4px 0 white)}
 .label{font-size:15px;color:var(--green);margin-bottom:15px}
 .label small{margin-right:12%}
 .card h2{color:var(--green);font-size:clamp(31px,3.5vw,47px)}
 .ban{font-size:14px;border-top:2px dashed #afa28a;padding-top:10px;margin:16px 0 8px}
 .word{font-size:29px;padding:10px 0 6px;border-bottom:1px solid #e9dace}
 .word b{font-family:Arial;position:absolute;left:13%}
-.arrows{margin-top:15px;justify-content:center;font:bold 16px monospace;gap:25px}
-.arrows a{width:45px;font-size:28px}
 #lab{border-top:2px solid;padding:26px 0}
 #lab small,.credit,#round small{color:var(--green);font-size:14px}
 #lab h2{margin-top:12px}
@@ -78,21 +68,11 @@ dialog::backdrop{background:#162921ad}
  header{gap:4px;padding:6px 0;font-size:13px}
  .logo{font-size:22px;gap:5px}.logo svg{width:33px}
  .ink{padding:6px 10px}
- #setup{display:flex;flex-direction:column;position:relative;align-items:stretch;padding:18px 0 20px}
- .pitch{display:contents}
- .badge{align-self:flex-start;font-size:12px;padding:2px 8px}
- h1{font-size:clamp(32px,9.2vw,43px);margin:12px 0 0}
- .pitch p{margin:7px 0 10px;font-size:14px}
- nav{margin:0;gap:6px}nav a{font-size:14px;flex:1;padding:4px;min-height:44px}
- .cardSpace{margin-top:13px;padding:15px 13% 1px;border-radius:18px;box-shadow:0 3px}
  .card{padding:12px 15px 16px;border-radius:16px}
- .cardSpace .card{box-shadow:3px 4px}
  .label{font-size:12px;margin-bottom:7px}
  .ban{margin:8px 0 3px;padding-top:5px;font-size:12px}
  .word{font-size:23px;padding:5px 0 2px}
- .arrows{margin-top:4px;gap:16px;font-size:14px}
- .stamp{top:-8px;right:-17%;width:27%}
- .start{order:1;font-size:21px;padding:14px;margin-top:13px}
+ .start{font-size:21px;padding:14px;margin-top:13px}
  #saved,#retryMiss{order:2}
  #tokens{gap:6px}#tokens button{font-size:13px;border-radius:9px;flex:1;padding:5px}
  #lab h2{font-size:28px}#lab small,.credit{font-size:12px}
@@ -101,11 +81,6 @@ dialog::backdrop{background:#162921ad}
  #round .word{font-size:30px;padding:12px 0}
  #round .card{padding-block:23px}
 }
-#write{background:repeating-linear-gradient(#fffef7 0 31px,#dbe5de 31px 32px);margin:17px 0 8px;padding:15px;box-shadow:3px 4px var(--ink);transform:rotate(-.4deg)}
-#write input{width:100%;display:block;margin-top:8px;min-height:44px}
-#write [hidden]{display:none!important}
-#write .start{margin-top:8px;font-size:20px;padding:11px}
-#write small{display:block;font-size:12px;color:#57504c;margin-top:8px}
 #diary{font-size:14px;color:var(--green)}
 #dates{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
 #dates span{position:relative;text-align:center;border:1px dashed #8d8969;display:grid;place-items:center;aspect-ratio:4/5;font:bold 14px monospace;background:#fffdf3;color:#62604e;border-radius:5px}
@@ -113,52 +88,16 @@ dialog::backdrop{background:#162921ad}
 #dates .stamped{background:#ffe098;border:2px solid;color:var(--red);font-size:18px}
 #dates .earned{background:#ffdc73;border:2px solid var(--ink);color:transparent;box-shadow:1px 2px var(--ink)}
 #begin{background:var(--green);margin-top:6px;font-size:18px;padding:12px}
-.envelope{max-width:460px;margin-top:8vh}
-#clue{background:#fffefa;border:2px dashed var(--green);border-radius:10px;padding:24px;font-size:21px}
-@media(max-width:900px){
- .cardSpace{order:0}
- #write{order:1;margin-top:12px;padding:10px 12px}
- #write label{font-size:13px}
- #write input{margin-top:4px;padding:8px}
- #write small{line-height:1.4}
- #begin,#saved,#retryMiss{order:3}
- .pitch p{font-size:13px}
- .cardSpace .word{font-size:21px}
-}
-#setup{gap:0 6%;padding:30px 0;position:relative}
-h1{font-size:clamp(44px,4.5vw,62px);margin-bottom:0}
-.pitch>p{margin:6px 0 10px}
-nav{margin-top:4px}
 #counter{float:right;font:600 13px/1.8 monospace;color:var(--green)}
-#write{transform:none;margin-top:14px}
 #notice:empty{display:none}
 #write input:focus{outline:2px solid var(--green);outline-offset:1px}
-#write .start{min-height:48px}
-#write small{margin-top:12px}
-.cardSpace{padding:32px 6% 4px;text-align:center;position:relative}
-.cardSpace .card{padding:28px 22px 35px;transform:rotate(-1deg)}
-.cardSpace .card:before{border:2px dashed #c4bba9;inset:8px}
-.cardSpace .label{margin:0 0 12px;justify-content:center;gap:8px}
-.cardSpace .label small{display:none;margin:0;font:bold 13px monospace}
-.cardSpace h2{font-size:clamp(34px,4.2vw,56px);padding:8px 0}
-.stamp{width:22%;right:-5%;top:-8%;transform:rotate(10deg)}
-.cardSpace .ban{margin:16px 0 12px;padding-top:16px}
-#words{display:flex;justify-content:center;align-items:stretch;gap:6px}
-#words .word{color:#ad291b;border:1.5px solid #de7362;background:#ffebe5;font:800 clamp(16px,1.4vw,20px)/1.25 'Malgun Gothic',sans-serif;border-radius:7px;padding:8px;display:grid;place-content:center}
 #words .caught{background:var(--red);color:white;text-decoration:line-through}
-.arrows{margin-top:19px;gap:24px}
-.arrows a{font:700 25px Arial;border-radius:50%;border:2px solid;background:#fffdf8;box-shadow:0 2px var(--ink)}
-#sourceLine{font-size:14px;text-decoration:underline}
 .modes{display:flex;max-width:280px;margin:12px auto 0;background:#fff6df;border:2px solid;border-radius:12px;overflow:hidden}
 .modes button{flex:1;font-size:15px}
 .modes [aria-pressed=true]{color:white;background:var(--green)}
 #album{display:flex;align-items:center;justify-content:space-between;margin-top:7px;font-size:14px;color:var(--green)}
 #nextBlank{text-decoration:underline}
-.jump{width:100%;font-size:16px;color:var(--green);text-decoration:underline;margin-top:14px}
-.jump span{display:none}
 .byline{grid-column:1/-1;color:var(--green);font-size:14px;margin-bottom:-16px}
-.envelope h1{margin-top:21px}
-.envelope #reply{margin-top:20px}
 #lab{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
 .playing #lab{display:none}
 .feature,.compare{padding:26px;font-size:16px}
@@ -180,35 +119,11 @@ nav{margin-top:4px}
 .feature .track{background:#36796b}
 .feature .track b{background:var(--yellow)}
 .feature .bar+.bar b{background:#ff9e93}
-#mail{font-size:15px;color:var(--green);margin-left:20px;text-decoration:underline}
-#mail:before{content:'♥';color:var(--red);margin-right:5px}
-#mail.solved:before{content:'✓';color:var(--green)}
 #picks{display:grid;gap:10px}
 #picks button{min-height:54px;border:2px solid var(--ink);border-radius:12px;background:#fffefa;box-shadow:0 3px var(--ink)}
 #picks button:hover{background:var(--yellow)}
 #picks button:disabled{background:#e6decd;text-decoration:line-through;box-shadow:none}
 @media(max-width:900px){
- #setup{padding:16px 0}
- .pitch .badge{display:none}
- h1{margin:2px 0 0;font-size:clamp(33px,9.5vw,44px)}
- #mail{position:absolute;top:17px;right:1%;width:28%;height:80px;align-items:end;font-size:13px;text-underline-offset:2px;z-index:1}
- #mail:after{content:'';position:absolute;top:4px;width:65%;height:44px;background:linear-gradient(145deg,transparent 49%,var(--ink) 50% 52%,transparent 53%) top right/51% 65% no-repeat,linear-gradient(35deg,transparent 48%,var(--ink) 49% 51%,transparent 52%) left top/52% 65% no-repeat,#ffce3c;border:2px solid var(--ink);border-radius:5px;transform:rotate(8deg);box-shadow:2px 3px var(--ink)}
- #mail:before{position:absolute;z-index:1;margin:0;top:15px;font:25px Arial;transform:rotate(8deg);-webkit-text-stroke:1px var(--ink)}
- .pitch>p{font-size:14px;margin:6px 0 10px}
- .cardSpace{margin:10px 0 2px;padding:15px 4% 0}
- .cardSpace .card{padding:14px 10px 17px;box-shadow:2px 3px}
- .cardSpace .card:before{inset:5px;border-width:1px}
- .cardSpace h2{font-size:clamp(32px,9vw,40px);padding:0}
- .cardSpace .label{margin-bottom:5px}
- .cardSpace .label small{font-size:11px}
- .cardSpace .ban{padding-top:5px;margin:7px 0 5px}
- #words .word{font-size:clamp(13px,4.2vw,18px);padding:6px 7px}
- .arrows{margin-top:10px}
- .arrows a{width:44px}
- #sourceLine{font-size:13px}
- .modes{margin:9px auto 0}
- .postcard{display:contents}
- .jump{margin-top:0;order:1;font-size:14px}
  .byline{font-size:12px;margin:0 0 10px}
  #lab{display:block;padding:16px 0}
  .feature,.compare{font-size:15px}
@@ -217,47 +132,10 @@ nav{margin-top:4px}
  .compare{padding-top:30px}
  #lab h2{font-size:28px}
  #round{padding-top:3svh}
- .stamp{width:20%;right:-3%;top:-7%}
-}
-@media(max-width:359px),(max-height:700px) and (max-width:900px){
- #setup{padding-top:8px}
- .pitch h1{font-size:26px;margin-bottom:7px}
- #mail{top:7px;height:61px;font-size:12px}
- #mail:after{height:31px}
- #mail:before{top:11px;font-size:19px}
- .pitch>p{display:none}
- .cardSpace{padding-top:9px;margin-top:7px}
- .cardSpace .card{padding:10px 8px 12px}
- .cardSpace h2{font-size:27px}
- .cardSpace .ban{margin:4px 0;padding-top:3px}
- #words{gap:3px}
- #words .word{font-size:13px;padding:5px}
- .arrows{margin-top:7px}
- #write{padding:7px 10px;margin-top:8px}
- #write input{padding:6px}
- #write .start{margin-top:6px}
 }
 @media(hover:hover){
  .arrows a:hover,.feature a:hover{transform:translateY(-2px)}
  .start:hover,.ink:hover{filter:brightness(1.12)}
-}
-@media(max-width:900px) and (max-height:735px){
- .pitch>p{display:none}
- .pitch h1{font-size:27px;margin-bottom:8px}
- #mail{top:7px;height:61px;font-size:12px}
- #mail:after{height:31px}
- #mail:before{top:11px;font-size:19px}
-}
-@media(max-width:900px) and (max-height:650px){
- #sourceLine{display:none}
- .jump span{display:inline;white-space:pre}
- .jump{font-size:12px}
- .cardSpace:has(.modes) .label small{display:inline}
- .cardSpace{padding-bottom:8px}
- .cardSpace:has(.modes) .arrows{position:absolute;bottom:6px;left:2.5%;width:95%;justify-content:space-between;font-size:0;gap:0;pointer-events:none}
- .cardSpace:has(.modes) .arrows a{pointer-events:auto}
- .modes{width:61%;margin-top:7px}
- .modes button{padding:0 2px;font-size:13px}
 }
 .teamRow{display:flex;gap:10px;align-items:stretch;margin-top:5px}
 .teamRow #begin{margin:0;flex:1}
@@ -266,16 +144,9 @@ nav{margin-top:4px}
 #carry{margin:10px auto 0;background:#ffdc77;border:1px dashed #675119;width:fit-content;padding:3px 10px;font-size:15px;transform:rotate(-1deg)}
 #carry b{padding-left:6px;font-size:17px;color:#8e1c0a}
 #echo{font-size:12px}
-#matchReason:not(:empty){color:var(--green);margin:-3px 0 12px;font-size:14px}
 #carry.caught{box-shadow:0 0 0 2px var(--red);text-decoration:line-through}
 #nextStep{color:var(--green);text-decoration:underline;width:100%;margin-top:6px}
 #write:has(#sealActions:not([hidden])) .start{display:none}
-#passOn{background:#ffe293;border:2px solid;padding:20px;border-radius:16px;box-shadow:3px 4px var(--ink);margin-top:22px}
-#passOn .start{background:var(--green);padding:12px 8px;margin:0 0 12px;font-size:20px}
-.passTitle{font:26px var(--display);color:var(--green)}
-.passTitle span{float:right;font:700 15px 'Malgun Gothic',sans-serif}
-#inherited{color:#972d17}
-#passOn small{display:block;font-size:13px}
 .plainBack{margin-top:10px;text-decoration:underline}
 #mission{position:relative;border:2px solid var(--ink);background:#fffef7;box-shadow:0 4px var(--ink);border-radius:19px;margin:0 0 34px;display:grid;grid-template-columns:1fr 1fr;outline-offset:4px}
 #mission:before,#mission:after{content:'';position:absolute;left:50%;margin-left:-11px;width:20px;height:10px;top:-2px;background:var(--cream);border:2px solid var(--ink);border-top:none;border-radius:0 0 20px 20px}
@@ -310,10 +181,8 @@ nav{margin-top:4px}
  .bookHead strong{font-size:22px}
  .task{gap:9px}
  .task span,.task strong,.bookFoot,#storageTip{font-size:12px}
- #passOn{padding:15px}
  #carry{margin-top:5px;padding:0 7px;font-size:13px}
  #carry b{font-size:14px}
- .envelope{margin-top:4vh}
 }
 @media(max-width:355px){
  #todayButton{font-size:12px;padding-inline:6px}
@@ -323,58 +192,13 @@ nav{margin-top:4px}
 #health:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#fff2cd;border:1px solid currentColor;border-radius:12px;line-height:1.5}
 #health span{flex:1 1 235px}
 #retry{padding:8px 12px;text-decoration:underline;font-weight:800}
-#edits{clear:both;margin:4px 0;justify-content:start;color:var(--green);font-size:14px;gap:7px}
-#edits button{padding:3px 14px;background:var(--cream);border:1.5px dashed;border-radius:6px;min-width:56px;font-size:16px}
-#edits [aria-pressed=true]{background:var(--green);color:white;transform:rotate(-3deg);border-style:solid}
-#route{margin-top:10px;padding:9px 0 4px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;border-top:2px dashed #9c9e8e}
 #route b,#clue mark{background:var(--yellow);color:#732011;border:1px dashed;padding:3px 7px;transform:rotate(-3deg);display:inline-block;font-weight:800}
-#target{color:var(--green);font:21px var(--display)}
-#route #proof{grid-column:1/-1;margin-top:1px}
-#proof a{text-decoration:underline;min-height:28px}
 #write:has(#sealActions:not([hidden])) #edits{display:none}
-#write:has(#route:not([hidden])) .start{margin-top:3px}
-#sealActions{display:grid;grid-template-columns:1.65fr 1fr;gap:7px}
-#sealActions button{font-size:15px;padding:8px 4px}
-#previewHint{border:1.5px solid;border-radius:11px}
-.envelope #clue{color:var(--green);border:2px solid;padding:21px;box-shadow:3px 4px var(--ink);background:repeating-linear-gradient(#fffef7 0 33px,#d5e6de 33px 34px);line-height:34px}
-.envelope #reply:not(:empty){font-size:clamp(25px,7vw,34px)}
-#reel{margin-top:26px;text-align:center}
-#reel h2{font-size:24px}
 #frames{display:flex;list-style:none;gap:6px;padding:15px 7px;background:var(--ink);border-block:6px dashed var(--cream);margin:12px 0}
 #frames li{flex:1;min-width:0;display:grid;place-items:center;min-height:60px;padding:7px;background:#fff8eb;border-radius:4px;color:var(--green)}
-#frames li:last-child{background:var(--yellow)}
-#souvenir{width:100%}
 @media(prefers-reduced-motion:no-preference){
  #route:not([hidden]) b,#clue mark{animation:imprint .27s ease-out}
  @keyframes imprint{from{transform:scale(1.28) rotate(8deg);opacity:.2}}
-}
-@media(max-width:900px){
- #edits{font-size:13px;margin:1px 0}
- #edits button{font-size:15px;padding:4px 10px}
- #write small{margin-top:10px}
- #target{font-size:18px}
- .envelope h1{font-size:34px;margin-top:15px}
- .envelope #clue{margin:10px 0;padding:14px 18px;font-size:19px}
- .envelope #reply{margin-top:14px}
- #rulesNote{font-size:14px;margin:6px 0}
- #reel{margin-top:20px}
- #frames{padding:8px 6px}
-}
-@media(max-height:735px) and (max-width:900px){
- #write:has(#edits:not([hidden])) label,#write:has(#edits:not([hidden])) #counter{display:none}
- #edits{justify-content:center}
- #setup{padding-top:6px}
- .arrows{margin-top:5px}
- #write{padding:6px 10px 9px}
-}
-@media(max-height:650px) and (max-width:900px){
- .pitch h1{font-size:24px;line-height:1.02}
- #mail{top:3px}
- .cardSpace{padding-top:7px}
- .cardSpace .card{padding-block:8px 10px}
- #write{margin-top:6px}
- #write .start{padding:7px 4px}
- .modes{margin-top:4px}
 }
 #shareHint{grid-column:1/-1;color:var(--green);text-decoration:underline}
 #toDetective{font-weight:bold;text-decoration:underline}
@@ -393,35 +217,8 @@ nav{margin-top:4px}
 .otherModes .teamRow{min-width:min(100%,320px)}
 .playing .otherModes{display:none}
 .otherModes #saved:empty{display:none}
-#edits{display:grid;grid-template-columns:1fr auto auto;align-items:center;}
-#edits span{font-weight:700;text-wrap:balance}
-#edits button{border:2px solid var(--green);border-radius:4px;box-shadow:0 2px var(--green);background:var(--yellow);color:var(--ink)}
-#edits button[aria-pressed=true]{background:var(--green);color:white}
-#edits button:active{box-shadow:none}
-#write:has(#edits:not([hidden])) label{font-size:0}
-#write:has(#edits:not([hidden])) label:after{content:'끝말을 고르거나 직접 쓰세요';font-size:14px}
-#route{border-block:2px dashed var(--ink);background:#ffedb0;padding:9px;border-radius:4px}
-#cut{font-size:16px}
-#route #target{font-size:20px}
-#route #proof{font-size:12px}
-@media(min-width:901px){
- .pitch h1{margin:18px 0 8px}
- .pitch #pitchLine{font-size:16px}
- #setup{align-items:start}
- .postcard{margin-top:40px}
- #edits span{font-size:16px}
-}
 @media(max-width:900px){
  .otherModes{display:block}
- .pitch #pitchLine{font-size:clamp(12px,3.45vw,15px);letter-spacing:-.055em}
- #edits span{font-size:14px;line-height:1.35;word-break:normal}
- #edits button{min-width:48px;padding:3px 7px}
- #edits{gap:5px}
- #write input{margin-top:7px}
-}
-@media(max-height:735px) and (max-width:900px){
- #edits span{font-size:13px}
- #write input{margin-top:5px}
 }
 @media print{
  @page{size:A4;margin:10mm}

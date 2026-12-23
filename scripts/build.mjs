@@ -81,7 +81,8 @@ async function build(){
    await copyFile('public/lunch.css',out+'/lunch.css')
    await writeFile(out+'/lunch.html',lunchPage(orders,origin))
    await bundle({entryPoints:['public/app.mjs'],outfile:out+'/deck.js',bundle:true,format:'iife',target:'es2020'})
-   await writeFile(out+'/cards.css',(await readFile('public/cards.css','utf8'))+'\n'+(await readFile('public/detective.css','utf8')))
+   const styles=await Promise.all(['cards','cinema','detective'].map(name=>readFile('public/'+name+'.css','utf8')))
+   await writeFile(out+'/cards.css',styles.join('\n'))
    await copyFile('public/search.css',out+'/search.css')
    const sets=offline?snapshot.sets:{}
    if(!offline)for(const theme of ['film','play'])sets[theme]=await makeDeck(theme,packs.food.week,process.env.GENRANK_API_KEY)
@@ -94,7 +95,7 @@ async function build(){
        const path=i?name+'.html':theme==='film'?'':'games.html'
        paths.unshift(path)
        await writeFile(out+'/'+(path||'index.html'),cardPage(deck,origin,i,roster,sets.film.inbox.length>0))
-       const graphic=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffce3c"/><rect x="40" y="40" width="1120" height="550" rx="38" stroke="#202923" stroke-width="6" fill="#fffefa"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#005644"><text x="100" y="153" font-size="42">짝꿍문구 · 60초 금지어 대결</text><text x="95" y="308" font-size="84">${card.name}</text><text x="100" y="426" fill="#bd301b" font-size="50">${card.terms.map(t=>t.word).join('  ×  ')}</text><text x="100" y="528" font-size="39">세 단어를 빼고 설명할 수 있어요?</text></g><svg x="835" y="70" width="265" height="250">${mascot(theme==='film'?0:4)}</svg></svg>`
+       const graphic=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffd148"/><rect x="40" y="40" width="1120" height="550" rx="38" stroke="#102f32" stroke-width="6" fill="#fffdf3"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#102f32"><text x="100" y="153" font-size="42">짝꿍문구 · 금지어 쪽지</text><text x="95" y="308" font-size="84">${card.name}</text><text x="100" y="426" fill="#b93827" font-size="50">${card.terms.map(t=>t.word).join('  ×  ')}</text><text x="100" y="528" font-size="39">내 힌트 한 단어가 친구의 금지어가 돼요.</text></g><svg x="835" y="70" width="265" height="250">${mascot(theme==='film'?0:4)}</svg></svg>`
        await sharp(Buffer.from(graphic)).png().toFile(out+'/'+name+'.png')
      }
    }
@@ -116,18 +117,38 @@ async function build(){
    <title>짝꿍문구 | 친구가 보낸 한 줄 쪽지</title><meta name="description" content="친구가 세 단어를 피해 작성한 한 줄 힌트로 정답을 추리하세요.">
    <meta property="og:title" content="짝꿍문구 · 비밀 쪽지가 왔어요"><meta property="og:image" content="${origin}/flower.svg"><meta property="og:description" content="친구가 보낸 한 줄 힌트를 보고 정답을 맞혀 보세요.">
    <link rel="canonical" href="${origin}/note.html"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="cards.css"></head>
-   <body><main class="envelope"><div class="badge" id="topic">짝꿍문구</div><h1><span id="from">친구가 보낸</span><br><em>한 줄 쪽지</em></h1><p id="clue"></p>
+   <body class="receiver"><main class="envelope">
+   <section id="fold" hidden><div class="paperFold" aria-hidden="true">${mascot(2)}</div><h1>정답을 가렸어요</h1><p>맞힐 사람에게 폰을 건네세요.</p><button id="openFold" class="start">내가 맞힐게요</button></section>
+   <section id="opened" hidden>
+   <div class="noteHead"><b id="topic">짝꿍문구</b><span>짝꿍문구</span></div><h1><span id="from">친구가 보낸</span> 한 줄 쪽지</h1><p id="clue"></p>
    <div id="picks" hidden role="group" aria-label="오늘의 영화 고르기"></div>
    <form id="guess" hidden><label for="answer">무엇을 설명했을까요?</label><div><input id="answer" maxlength="80" required><button class="ink">확인</button></div><button id="reveal" type="button">정답 공개</button></form>
    <h2 role="status" id="reply"></h2><p id="rulesNote"></p>
-   <section id="passOn" hidden><div class="passTitle">답장 릴레이 <span id="leg"></span></div>
-   <p>힌트에서 받은 <strong id="inherited"></strong>까지 피해 새 문제를 내세요.</p>
+   <section id="reel" hidden><h2 id="reelTitle"></h2><ol id="frames"></ol>
+   <button class="start" id="plan" hidden>둘이 볼 한 편 고르기</button>
+   <button id="souvenir" hidden>세 컷 기념표 저장</button><p id="ticketError" role="status"></p></section>
+   <section id="passOn" hidden><div class="passTitle">다음 금지어 <strong id="inherited"></strong><span id="leg"></span></div>
    <div id="matchReason"></div><a id="continue" class="start">이 단어로 답장 쓰기 →</a>
    <small>답장에는 새 힌트와 받은 단어, 직전 두 카드 번호가 담겨요.</small></section>
-   <section id="reel" hidden><h2 id="reelTitle"></h2><ol id="frames"></ol>
-   <button class="ink" id="souvenir" hidden>세 컷 기념표 저장</button><p id="ticketError" role="status"></p></section>
    <a href="index.html" class="start" id="back">나도 문제 내기 →</a>
-   <p>출처: <a href="https://www.genrank.com/ko-kr/">GenRank.com ↗</a> · ${sets.film.week} 시작 주</p></main>
+   </section>
+   <section id="ballot" hidden>
+   <div class="noteHead"><b>짝꿍문구</b><button id="leavePlan">기념표로 돌아가기</button></div>
+   <h1 id="step" tabindex="-1"></h1><p id="how"></p>
+   <div id="veto"></div>
+   <button id="handoff" class="start" hidden>두 번째 사람, 고르기</button>
+   <section id="decision" hidden>
+   <h2 id="winner"></h2><p id="why"></p>
+   <div id="distribution"></div>
+   <label for="when">약속 시간 <small>선택 · 한국 시간</small></label>
+   <input id="when" type="datetime-local">
+   <p id="invitation" aria-live="polite"></p>
+   <button id="inviteCopy" class="start">약속 문구 복사</button>
+   <textarea id="manualInvite" aria-label="직접 복사할 약속 문구" readonly hidden></textarea>
+   <output id="copied" role="status"></output>
+   <button id="replayPlan">다시 고르기</button>
+   </section></section>
+   <p class="attribution">출처 <a href="https://www.genrank.com/ko-kr/">GenRank.com ↗</a> · ${sets.film.week} 시작 주</p></main>
    <script type="application/json" id="sets">${JSON.stringify(sets).replaceAll('<','\\u003c')}</script><script src="note.js"></script></body></html>`)
  }
  if(!practice){

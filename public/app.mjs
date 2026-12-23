@@ -36,7 +36,7 @@ if(card.focus){
    $('focus').setAttribute('aria-pressed',focus)
    $('modeLabel').textContent=focus?'구별':'기본'
    $('switchMode').textContent=(focus?'기본':'구별')+' 조합으로 쪽지 쓰기 ↑'
-   $('sourceLine').textContent='GenRank.com · '+week+' 주 · 다른 답변과 겹침 '+card.other+' / '+card.otherTotal+' ↘'
+   $('sourceLine').textContent='GenRank.com · 겹침 '+card.other+'/'+card.otherTotal+'개 ↘'
    buttons.forEach((b,i)=>{
      const t=card.terms[i]
      b.textContent=t.word+' · '+t.count+'건'

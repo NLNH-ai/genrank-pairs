@@ -2,7 +2,7 @@ import {chromium} from 'playwright'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {serve} from '../scripts/serve.mjs'
-const server=serve('live',0)
+const server=serve(process.argv.includes('--dist')?'dist':'live',0)
 await once(server,'listening')
 const base='http://127.0.0.1:'+server.address().port+'/'
 const browser=await chromium.launch(process.platform==='win32'?{channel:'chrome'}:{})
@@ -110,9 +110,12 @@ try{
          const bottom=document.querySelector('#write .start').getBoundingClientRect().bottom
          const hint=document.querySelector('#hint').getBoundingClientRect().height
          const source=['#sourceLine','.jump span'].some(sel=>document.querySelector(sel).getBoundingClientRect().width>0)
-         return {overflow:document.documentElement.scrollWidth-innerWidth,below:Math.ceil(bottom-innerHeight),hint,source}
+         const link=document.querySelector('#sourceLine').getBoundingClientRect()
+         const [prev,next]=[...document.querySelectorAll('.arrows a')].map(a=>a.getBoundingClientRect())
+         const overlap=Boolean(link.width&&(prev.right>link.left||next.left<link.right))
+         return {overflow:document.documentElement.scrollWidth-innerWidth,below:Math.ceil(bottom-innerHeight),hint,source,overlap}
        })
-       assert.ok(!result.overflow&&result.below<=0&&result.hint>=44&&result.source,JSON.stringify({width,i,theme,result}))
+       assert.ok(!result.overflow&&!result.overlap&&result.below<=0&&result.hint>=44&&result.source,JSON.stringify({width,i,theme,result}))
      }
    }
    console.log(width,'all cards fit')

@@ -2,7 +2,7 @@ import {inspect,variant} from '../src/note.mjs'
 import {categories} from '../src/api.mjs'
 import {chooseReply,readRelay,relayCard} from '../src/relay.mjs'
 import {diary} from './album.mjs'
-import {previousFrames,samples} from '../src/reel.mjs'
+import {previousFrames,samples,previewRoute} from '../src/reel.mjs'
 const $=id=>document.getElementById(id)
 const {cards,theme,active,week}=JSON.parse($('deck').textContent)
 const params=new URLSearchParams(location.hash.slice(1))
@@ -41,6 +41,8 @@ function showEdits(){
 }
 function showRoute(text){
  const next=relay.depth<99&&inspect(current(),text).ok&&chooseReply(cards,active,text)
+ $('quickPick').hidden=true
+ $('quickPick').removeAttribute('href')
  $('route').hidden=!next
  if(!next)return
  const dest=cards[next.index]
@@ -49,6 +51,10 @@ function showRoute(text){
  $('target').textContent='다음 쪽지  →  '+dest.name
  $('proof').replaceChildren()
  if(match){
+   if(theme==='film'&&relay.depth===1&&!focus()&&samples(current(),cards,active).some(s=>s.text===text)&&previewRoute(cards,active,next.word)){
+     $('quickPick').href='note.html#'+new URLSearchParams({pick:active,word:next.word,w:week})
+     $('quickPick').hidden=false
+   }
    const source=document.createElement('a')
    source.href='https://www.genrank.com/ko-kr/c/'+categories[theme][1]
    source.target='_blank'
@@ -87,8 +93,9 @@ $('write').onsubmit=e=>{
    return
  }
  diary(true)
+ $('quickPick').hidden=true
  const next=relay.depth<99&&chooseReply(cards,active,line)
- $('notice').textContent=next?'봉인 완료! 친구의 답장에선 ‘'+next.word+'’도 금지예요.':'봉인 완료! 친구에게는 힌트만 보여요.'
+ $('notice').textContent='봉인 완료! 옆에 있다면 폰을 건네세요.'
  const url=new URL('note.html',location.href)
  const q=new URLSearchParams({w:week,set:theme,n:active,hint:line})
  if(focus())q.set('mode','focus')
@@ -100,6 +107,7 @@ $('write').onsubmit=e=>{
  url.hash=q.toString()
  link=url.href
  $('hint').blur()
+ $('passPhone').focus({preventScroll:true})
  $('sealActions').scrollIntoView({block:'nearest'})
 }
 $('nextStep').onclick=()=>$('todayButton').click()
@@ -121,6 +129,12 @@ $('hint').oninput=()=>{
 showEdits()
 for(const button of document.querySelectorAll('.modes button'))button.addEventListener('click',()=>queueMicrotask(showEdits))
 $('previewHint').onclick=()=>location.assign(link)
+$('passPhone').onclick=()=>{
+ const folded=new URL(link)
+ folded.hash+='&fold=1'
+ // The ordinary share URL still opens directly. Don't leave the answer on Back.
+ location.replace(folded.href)
+}
 if(navigator.share){
  const share=document.createElement('button')
  share.type='button'

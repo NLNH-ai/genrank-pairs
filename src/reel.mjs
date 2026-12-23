@@ -1,5 +1,5 @@
 import {inspect} from './note.mjs'
-import {chooseReply} from './relay.mjs'
+import {chooseReply,relayCard} from './relay.mjs'
 
 // Links carry two earlier card positions, never the earlier sentences.
 export function previousFrames(params,cards,index,depth){
@@ -33,4 +33,19 @@ export function samples(card,cards,index){
    if(!inspect(card,text).ok||next?.word!==word||!cards[next.index].echoes.some(e=>e.word===word))return []
    return [{word,text}]
  })
+}
+
+// Resolve two measured example links again on the receiving phone, without
+// crediting a solved ticket or forwarding a custom sentence.
+export function previewRoute(cards,index,word){
+ if(!Array.isArray(cards)||!Number.isInteger(index)||!cards[index]||typeof word!=='string')return null
+ const first=samples(cards[index],cards,index).find(s=>s.word===word)
+ if(!first)return null
+ const next=chooseReply(cards,index,first.text)
+ const middle=relayCard(cards[next.index],next.word)
+ for(const sample of samples(middle,cards,next.index)){
+   const last=chooseReply(cards,next.index,sample.text)
+   if(last.index!==index)return {frames:[index,next.index,last.index],words:[word,last.word]}
+ }
+ return null
 }

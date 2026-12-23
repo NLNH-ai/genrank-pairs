@@ -2,15 +2,21 @@ import {clean,readNote,cardFile} from '../src/note.mjs'
 import {chooseReply} from '../src/relay.mjs'
 import {todaysNote} from '../src/inbox.mjs'
 import {koreaDay} from '../src/letters.mjs'
-import {previousFrames} from '../src/reel.mjs'
+import {previousFrames,previewRoute} from '../src/reel.mjs'
 import {downloadTicket} from './ticket.mjs'
 import {souvenir} from '../src/encore.mjs'
+import {offerPlan} from './plan.mjs'
 const $=id=>document.getElementById(id)
 const decks=JSON.parse($('sets').textContent)
 const today=()=>koreaDay(Date.now())
 let rollover
 function openNote(){
  clearTimeout(rollover)
+ $('ballot').hidden=$('fold').hidden=$('plan').hidden=true
+ $('opened').hidden=false
+ $('plan').onclick=null
+ $('openFold').onclick=null
+ $('leavePlan').textContent='기념표로 돌아가기'
  $('picks').replaceChildren()
  $('picks').hidden=true
  $('from').textContent='친구가 보낸'
@@ -28,12 +34,29 @@ function openNote(){
  $('topic').textContent='짝꿍문구'
  for(const id of ['reply','rulesNote','inherited','matchReason','leg'])$(id).textContent=''
  const daily=location.hash==='#today'
+ const params=new URLSearchParams(location.hash.slice(1))
+ if(params.has('pick')&&/^\d{1,2}$/.test(params.get('pick'))&&params.get('w')===decks.film.week){
+   const tour=previewRoute(decks.film.cards,Number(params.get('pick')),params.get('word'))
+   if(tour){
+     offerPlan(decks.film,'film',tour.frames,tour.words)
+     return
+   }
+ }
  const note=daily?todaysNote(decks.film,today()):readNote(location.hash,decks)
  if(!note){
    $('clue').textContent='이번 주에 열 수 없는 쪽지예요. 새 문제를 만들어 보세요.'
    return
  }
  const {text,card,theme,relay,index,week}=note
+ if(!daily&&new URLSearchParams(location.hash.slice(1)).get('fold')==='1'){
+   $('opened').hidden=true
+   $('fold').hidden=false
+   $('openFold').onclick=()=>{
+     $('fold').hidden=true
+     $('opened').hidden=false
+     $('answer').focus({preventScroll:true})
+   }
+ }
  $('clue').textContent=text
  $('topic').textContent=(theme==='film'?'한국 영화':'보드게임')+(relay.word?' · 릴레이 '+relay.depth+'번째':'')
  $('guess').hidden=daily
@@ -52,14 +75,17 @@ function openNote(){
    const frames=[...prior,index]
    const titles=frames.map(i=>decks[theme].cards[i].name)
    $('reel').hidden=false
-   $('reelTitle').textContent=frames.length===3?'우리가 이은 세 컷':'기념표까지 '+(3-frames.length)+'번 더 맞혀요'
+   $('reelTitle').textContent=frames.length===3?'우리가 이은 세 컷':'둘이 고르기까지 '+(3-frames.length)+'번 더 맞혀요'
    for(let i=0;i<3;i++){
      const el=document.createElement('li')
      el.textContent=titles[i]??'？'
+     if(i===titles.length-1)el.className='current'
      $('frames').append(el)
    }
    $('souvenir').hidden=frames.length!==3
    if(frames.length===3){
+     if(new Set(titles).size===3)offerPlan(decks[theme],theme,frames)
+     else $('reelTitle').textContent='세 컷 완성! 다른 제목을 이어야 둘이 고를 수 있어요.'
      const record=souvenir(theme,titles,today())
      if(record)try{
        localStorage.setItem('reel-'+record.day%2,JSON.stringify(record))
@@ -85,12 +111,14 @@ function openNote(){
      $('clue').replaceChildren(split.shift(),cut,split.join(next.word))
    }
    const target=decks[theme].cards[next.index]
+   $('continue').textContent='‘'+target.name+'’ 힌트 쓰기'
    const match=target.echoes.find(t=>t.word===next.word)
-   $('matchReason').textContent='다음 문제는 ‘'+target.name+'’'+(match?' · 관련 AI 답변 '+target.total+'개 중 '+match.count+'개에 이 표현이 나왔어요.':'')
+   $('matchReason').textContent=match?'‘'+target.name+'’ 관련 AI 답변 '+target.total+'개 중 '+match.count+'개에 나온 말이에요.':'앞 힌트에서 받은 이 말도 피해서 쓰세요.'
    $('leg').textContent=relay.depth+' → '+(relay.depth+1)+'번째'
    $('passOn').hidden=false
    $('back').textContent='일반 쪽지 새로 쓰기'
    $('back').className='plainBack'
+   $('answer').blur()
  }
  if(daily){
    $('from').textContent='문구점에서 온'

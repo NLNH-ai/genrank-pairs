@@ -1,6 +1,16 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {samples,previousFrames} from '../src/reel.mjs'
+import {samples,previousFrames,previewRoute} from '../src/reel.mjs'
+import {readFileSync} from 'node:fs'
+
+test('a measured shortcut follows the same two links, never a custom clue or a duplicate',()=>{
+ const {cards}=JSON.parse(readFileSync('examples/published.json')).sets.film
+ assert.deepEqual(previewRoute(cards,0,'형사'),{frames:[0,4,1],words:['형사','범인']})
+ assert.deepEqual(previewRoute(cards,0,'경찰'),{frames:[0,7,4],words:['경찰','수사']})
+ for(const w of ['형사입니다','<a>',null,''])assert.equal(previewRoute(cards,0,w),null)
+ for(const i of [-1,45,'0'])assert.equal(previewRoute(cards,i,'형사'),null)
+ assert.equal(previewRoute([cards[0],cards[4]],0,'형사'),null)
+})
 
 const cards=['헤어질 결심','극한직업','곡성'].map((name,i)=>({
  name,terms:[],total:5,echoes:[{word:['안개','형사','경찰'][i],count:3}]
