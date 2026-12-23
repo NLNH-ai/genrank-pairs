@@ -158,7 +158,7 @@
     return checkMeasurement();
   }
 
-  // public/app.mjs
+  // public/sticker.mjs
   var byId = (id2) => document.getElementById(id2);
   var { board, topic, week, round, id, date, traps } = JSON.parse(byId("data").textContent);
   var cards = [...document.querySelectorAll(".card")];

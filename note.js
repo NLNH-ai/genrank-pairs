@@ -237,6 +237,13 @@
     a.click();
   }
 
+  // src/encore.mjs
+  function souvenir(theme, titles, day) {
+    if (!["film", "play"].includes(theme) || !Number.isSafeInteger(day) || !Array.isArray(titles) || titles.length !== 3) return null;
+    if (titles.some((name, i) => typeof name !== "string" || !name.trim() || name.length > 80 || name === titles[i + 1])) return null;
+    return { theme, titles, day };
+  }
+
   // public/note.mjs
   var $ = (id) => document.getElementById(id);
   var decks = JSON.parse($("sets").textContent);
@@ -252,6 +259,7 @@
     $("passOn").hidden = true;
     $("reel").hidden = true;
     $("ticketError").textContent = "";
+    document.getElementById("afterShow")?.remove();
     $("frames").replaceChildren();
     $("continue").removeAttribute("href");
     $("back").href = "index.html";
@@ -294,6 +302,17 @@
         $("frames").append(el);
       }
       $("souvenir").hidden = frames.length !== 3;
+      if (frames.length === 3) {
+        const record = souvenir(theme, titles, today());
+        if (record) try {
+          localStorage.setItem("reel-" + record.day % 2, JSON.stringify(record));
+          const invite = document.createElement("small");
+          invite.id = "afterShow";
+          invite.textContent = "\uB0B4\uC77C \uC5EC\uAE30\uC11C \uAC00\uC6B4\uB370 \uC81C\uBAA9\uC744 \uB9DE\uD600\uC694. \uC624\uB298\uC758 \uB9C8\uC9C0\uB9C9 \uC138 \uC81C\uBAA9\uC740 \uC774 \uAE30\uAE30\uC5D0 \uB0A8\uC544\uC694.";
+          $("souvenir").after(invite);
+        } catch {
+        }
+      }
       $("souvenir").onclick = () => downloadTicket(titles, relay.depth, week, theme).catch(() => {
         $("ticketError").textContent = "\uAE30\uB150\uD45C\uB97C \uC800\uC7A5\uD560 \uC218 \uC5C6\uC5B4\uC694. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
       });

@@ -131,6 +131,24 @@
     return { days: [...log.values()].sort((a, b) => a.day - b.day), week: week3, streak, complete, count };
   }
 
+  // src/encore.mjs
+  function souvenir(theme4, titles, day) {
+    if (!["film", "play"].includes(theme4) || !Number.isSafeInteger(day) || !Array.isArray(titles) || titles.length !== 3) return null;
+    if (titles.some((name, i) => typeof name !== "string" || !name.trim() || name.length > 80 || name === titles[i + 1])) return null;
+    return { theme: theme4, titles, day };
+  }
+  function encore(record, roster2, today) {
+    if (!record || !Number.isSafeInteger(today) || record.day !== today - 1) return null;
+    const { theme: theme4, titles, day } = record;
+    if (!souvenir(theme4, titles, day)) return null;
+    const choices = roster2[theme4]?.filter((n) => !titles.includes(n));
+    if (!choices || choices.length < 2 || titles.some((n) => !roster2[theme4].includes(n))) return null;
+    const start2 = Math.abs(today) % choices.length;
+    const options2 = [choices[start2], choices[(start2 + 1) % choices.length]];
+    options2.splice(Math.abs(today) % 3, 0, titles[1]);
+    return { theme: theme4, options: options2, titles };
+  }
+
   // public/album.mjs
   var $ = (id) => document.getElementById(id);
   var { cards, theme, active, roster } = JSON.parse($("deck").textContent);
@@ -196,8 +214,54 @@
       return stamp;
     }));
   }
+  function lastNight(day) {
+    const box = $("encore");
+    box.hidden = true;
+    if (active !== 0 || location.hash) return;
+    try {
+      if (localStorage.getItem("reel-done") === String(day)) return;
+      const round = encore(JSON.parse(localStorage.getItem("reel-" + (day - 1) % 2)), roster, day);
+      if (!round) return;
+      const heading = document.createElement("h2"), strip2 = document.createElement("p");
+      const choices = document.createElement("div"), feedback = document.createElement("span");
+      const [first, answer, last] = round.titles;
+      heading.textContent = "\uC5B4\uC81C \uB450 \uBC88\uC9F8\uB85C \uB9DE\uD78C \uC81C\uBAA9\uC740?";
+      strip2.textContent = first + "  /  \uFF1F  /  " + last;
+      feedback.setAttribute("role", "status");
+      for (const name of round.options) {
+        const b = document.createElement("button");
+        b.textContent = name;
+        b.onclick = () => {
+          if (day !== dayNow()) {
+            diary();
+            return;
+          }
+          if (name !== answer) {
+            b.disabled = true;
+            feedback.textContent = "\uB2E4\uC2DC \uB5A0\uC62C\uB824 \uBD10\uC694.";
+            return;
+          }
+          strip2.textContent = round.titles.join("  /  ");
+          feedback.textContent = "\uB9DE\uC558\uC5B4\uC694! \uC5B4\uC81C\uC758 \uB450 \uBC88\uC9F8 \uCE74\uB4DC\uB85C \uC0C8 \uD310\uC744 \uC5F4\uC5B4 \uBCF4\uC138\uC694.";
+          const start2 = document.createElement("a");
+          start2.href = cardFile(round.theme, roster[round.theme].indexOf(answer)) + "#cardSpace";
+          start2.textContent = answer + " \uCABD\uC9C0 \uC4F0\uAE30 \u2192";
+          choices.replaceChildren(start2);
+          try {
+            localStorage.setItem("reel-done", String(day));
+          } catch {
+          }
+        };
+        choices.append(b);
+      }
+      box.replaceChildren(heading, strip2, choices, feedback);
+      box.hidden = false;
+    } catch {
+    }
+  }
   function diary(mark = false) {
     const day = dayNow();
+    if (renderedDay !== day) lastNight(day);
     renderedDay = day;
     if ($("mail")) {
       let solved = false;
@@ -362,8 +426,11 @@
   function showEdits() {
     const choices = relay.depth === 99 ? [] : samples(current(), cards2, active2);
     const panel = $2("edits");
-    panel.hidden = !choices.length;
-    panel.replaceChildren(choices.length === 2 ? "\uD78C\uD2B8 \uC608\uC2DC \uACE8\uB77C\uBCF4\uAE30" : "\uC608\uC2DC\uB85C \uC2DC\uC791\uD558\uAE30");
+    const draft = $2("hint").value;
+    panel.hidden = !choices.length || Boolean(draft.trim() && !choices.some((c) => c.text === draft));
+    const lead = document.createElement("span");
+    lead.textContent = choices.length ? choices[0].text.slice(0, -choices[0].word.length) : "";
+    panel.replaceChildren(lead);
     for (const { word, text } of choices) {
       const button2 = document.createElement("button");
       button2.type = "button";
@@ -374,6 +441,7 @@
         $2("write").querySelector(".start").scrollIntoView({ block: "nearest" });
       };
       button2.dataset.sample = text;
+      button2.setAttribute("aria-pressed", draft === text);
       panel.append(button2);
     }
   }
@@ -682,7 +750,7 @@
     ask(lead);
   }
 
-  // public/deck.mjs
+  // public/app.mjs
   var $3 = (id) => document.getElementById(id);
   var { cards: cards3, theme: theme3, week: week2, active: active3 } = JSON.parse($3("deck").textContent);
   mountDetective({ cards: cards3, theme: theme3, week: week2 });
