@@ -242,6 +242,7 @@ body>header{width:100%;background:var(--ink);color:var(--paper);padding:10px max
 #familyShelf:focus{outline:0}
 #admit{background:var(--ink);color:var(--paper);display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:22px 26px;border-bottom:4px dotted #fae3b5}
 #selection>span{display:block;font-size:14px;color:#ffde97;font-weight:700}
+#selection,#selection h2,#library button{min-width:0;overflow-wrap:anywhere}
 #selection h2{font:38px/1.1 var(--face);margin:12px 0 6px}
 #watched{color:#fff9e6;border:1px solid #9baab2;border-radius:6px;font-size:14px;padding:0 15px;min-height:42px}
 #watched[aria-pressed=true]{background:#fee197;color:var(--ink);border-color:#fee197}

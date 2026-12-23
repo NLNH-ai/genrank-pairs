@@ -369,7 +369,7 @@
     return new Date(Date.parse(week2) + 6048e5).toISOString().slice(0, 10);
   }
   function valid(record) {
-    return ids.includes(record?.id) && validWeek(record.week) && validTitle(record.name) && validCount(record.count) && typeof record.watched === "boolean" && Array.isArray(record.names) && (record.names.length === (record.id === "family" ? 3 : 2) || record.names.length === 1) && record.names.includes(record.name) && record.names.every(validTitle) && new Set(record.names).size === record.names.length;
+    return ids.includes(record?.id) && validWeek(record.week) && validTitle(record.name) && (validCount(record.count) || record.count === 0 && record.names?.length === 1) && typeof record.watched === "boolean" && Array.isArray(record.names) && (record.names.length === (record.id === "family" ? 3 : 2) || record.names.length === 1) && record.names.includes(record.name) && record.names.every(validTitle) && new Set(record.names).size === record.names.length;
   }
   function sameChoice(a, b) {
     return a.id === b.id && a.week === b.week && a.name === b.name;
@@ -396,7 +396,10 @@
       const records = read();
       const watched = records.some((t) => t.id === id && t.name === name && t.watched);
       const record = { id, week: week2, name, names, count, watched };
-      return valid(record) && write([record, ...records.filter((t) => !sameChoice(t, record))]);
+      if (!valid(record)) return false;
+      const old = records.find((t) => sameChoice(t, record));
+      if (names.length === 1 && old?.names.length > 1) record.names = old.names;
+      return write([record, ...records.filter((t) => !sameChoice(t, record))]);
     }
     function watch(record) {
       const records = read();
@@ -471,11 +474,10 @@
   function setupFamily({ week: week2, level: level2, weekly, back, previous }, apply) {
     const store = collection(), shelf = get("familyShelf");
     let feed = { version: 1, weeks: weekly }, selected = null, expanded = false, failed = false, loading = false;
-    const home = () => level2.id === "family" ? "index.html" : back;
     const currentOnly = () => store.read().filter((t) => t.id === level2.id);
     function show2() {
       if (previous) {
-        location.assign(home() + "#familyShelf");
+        location.assign(back + "#familyShelf");
         return;
       }
       shelf.focus({ preventScroll: true });
@@ -546,7 +548,7 @@
       const message = make("p", "", "familyNote");
       message.setAttribute("role", "status");
       const sourceUrl = document.querySelector('link[rel="canonical"]').href;
-      const remind = reminder(target, new URL(home() + "#familyShelf", sourceUrl).href);
+      const remind = reminder(target, new URL(back + "#familyShelf", sourceUrl).href);
       if (remind && after == null && !latest) {
         const date = md(new Date(Date.parse(target) + 2592e5).toISOString().slice(0, 10));
         body.append(button2(date + " 19:30 \uD55C\uAD6D \uC2DC\uAC04 \xB7 \uD655\uC778 \uC77C\uC815 \uBC1B\uAE30", "remind", () => calendarFile(remind, message)));
