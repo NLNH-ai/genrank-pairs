@@ -21,7 +21,7 @@ try{
    assert.equal(await page.locator('#write').count(),1)
    assert.equal(await page.locator('#case').count(),0)
    assert.equal(await page.getAttribute('header .logo','href'),'index.html')
-   assert.equal(await page.innerText('footer a[href="index.html"]'),'빈자리 극장')
+   assert.equal(await page.innerText('footer a[href="theater.html"]'),'빈자리 극장')
    await page.locator('footer a[href="eraser.html"]').click()
    assert.equal(await page.locator('[data-pick]').count(),2)
    await page.locator('header a[href="film-card-0.html"]').click()

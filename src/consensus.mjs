@@ -72,27 +72,64 @@ export function consensus(items,ballots,prior=[]){
 
 // Pick four different titles, then pair the first with each of the other
 // three in turn. Swapping voters or reordering a ballot never adds a case.
-export function audit(items,prior=[]){
+function* partitions(n){
+ for(let a=0;a<n-3;a++)for(let b=a+1;b<n-2;b++)
+   for(let c=b+1;c<n-1;c++)for(let d=c+1;d<n;d++){
+     yield [a,b,c,d]
+     yield [a,c,b,d]
+     yield [a,d,b,c]
+   }
+}
+
+function common(masks,[a,b,c,d]){
+ return (masks[a]|masks[b])&(masks[c]|masks[d])
+}
+
+function checkPool(items){
  if(!Array.isArray(items)||items.length<4||items.length>12)throw Error('영화 4~12편이 필요합니다.')
  checkItems(items)
+}
+
+// Only count at build time. Never materialize all C(33,4)*3 pairs on a phone.
+export function fullPool(items,extras){
+ checkPool(items)
+ if(!Array.isArray(extras)||extras.some(t=>![0,1].includes(t?.count)))throw Error('추가 후보를 확인하세요.')
+ const all=[...items,...extras.filter(t=>t.count===1)]
+ if(all.length>60)throw Error('전체 조합을 계산할 영화가 너무 많습니다.')
+ checkItems(all)
+ const masks=all.map(t=>t.mask)
+ let pairs=0,hit=0
+ for(const pair of partitions(all.length)){
+   pairs++
+   if(common(masks,pair))hit++
+ }
+ return {size:all.length,pairs,hit}
+}
+
+export function witnesses(items,excluded=null){
+ checkPool(items)
+ if(excluded!==null&&(!Number.isInteger(excluded)||excluded<0||excluded>=6))throw Error('답변 번호를 확인하세요.')
+ const masks=items.map(t=>t.mask),cases=[]
+ for(const pair of partitions(items.length)){
+   const mask=common(masks,pair)
+   if(excluded!==null&&mask!==(1<<excluded))continue
+   const [a,b,c,d]=pair.map(i=>items[i].name)
+   cases.push({ballots:[[a,b],[c,d]],mask})
+ }
+ return cases
+}
+
+export function audit(items,prior=[]){
+ checkPool(items)
  checkWeeks(items,prior)
  const current=items.map(item=>item.mask)
  const result={pairs:0,hit:0,prior:prior.map(({week})=>({week,hit:0})),without:Array(6).fill(0)}
- function count(a,b,c,d){
-   // Disjoint ballots have no joint title. Any common answer must be split.
-   const common=masks=>(masks[a]|masks[b])&(masks[c]|masks[d])
-   const mask=common(current)
+ for(const pair of partitions(items.length)){
+   const mask=common(current,pair)
    result.pairs++
    if(mask)result.hit++
    for(let i=0;i<6;i++)if(mask&~(1<<i))result.without[i]++
-   for(const [i,row] of prior.entries())if(common(row.masks))result.prior[i].hit++
+   for(const [i,row] of prior.entries())if(common(row.masks,pair))result.prior[i].hit++
  }
- const n=items.length
- for(let a=0;a<n-3;a++)for(let b=a+1;b<n-2;b++)
-   for(let c=b+1;c<n-1;c++)for(let d=c+1;d<n;d++){
-     count(a,b,c,d)
-     count(a,c,b,d)
-     count(a,d,b,c)
-   }
  return result
 }

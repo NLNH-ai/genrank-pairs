@@ -3,7 +3,7 @@ import {score} from '../src/matinee.mjs'
 
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const seats=[0,1,2,3,4,5]
-export const stageFile=(pack,level)=>pack.levels[0].id===level.id?'':level.id+'.html'
+export const stageFile=(_pack,level)=>level.id==='family'?'theater.html':level.id+'.html'
 
 export function playbill(level){
  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
@@ -39,7 +39,7 @@ export function theater(pack,level,origin,rewind,archive,previous=false){
  const {levels}=pack
  const week=previous?archive.previous.week:pack.week
  const {limit,items,theme,id}=level
- const path=l=>stageFile(pack,l)||'index.html'
+ const path=l=>stageFile(pack,l)
  const index=levels.indexOf(level),next=levels[(index+1)%levels.length]
  const url=origin+'/'+(previous?'previous-'+id+'.html':stageFile(pack,level))
  const title=(previous?week+' 지난주판 · ':'')+level.title+' 추천 퍼즐 | 빈자리 극장 · 짝꿍문구'
@@ -71,7 +71,7 @@ export function theater(pack,level,origin,rewind,archive,previous=false){
  <p>의자 하나는 AI 답변 하나예요. ${theme==='film'?'만석이면 가족 투표가 열려요.':'만석이면 투표가 열려요.'}</p></div>${usher}</div>
  <div id="fresh" hidden></div>
  ${theme==='film'?`<section id="familyShelf" aria-label="우리 가족 영화 기록" tabindex="-1" hidden></section>
- <div id="opening">${previous?`<b>${md(week)} 실측 다시 보기</b><a href="${back}">${md(pack.week)} 본편으로 →</a>`:`<b>고른 영화는 다음 주와 비교해요</b>${archived?`<a id="openPrevious" href="previous-${id}.html">지난주부터 해보기 →</a>`:'<a href="index.html">가족 영화 →</a>'}`}</div>`:''}
+ <div id="opening">${previous?`<b>${md(week)} 실측 다시 보기</b><a href="${back}">${md(pack.week)} 본편으로 →</a>`:`<b>고른 영화는 다음 주와 비교해요</b>${archived?`<a id="openPrevious" href="previous-${id}.html">지난주부터 해보기 →</a>`:'<a href="theater.html">가족 영화 →</a>'}`}</div>`:''}
  <div class="game" id="play"><div class="left">
  <section class="stage" aria-label="답변 여섯 자리">
  <div class="beam"></div><div class="drape"></div><div class="drape right"></div>

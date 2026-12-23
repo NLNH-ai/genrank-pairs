@@ -58,6 +58,6 @@ export function puzzle(cases,index,origin){
  <p>답변 본문 전체에서 같은 표현이 여러 번 나와도 한 번만 세요. 다른 대상을 설명하는 대목도 포함될 수 있어요. 일부러 차이가 큰 예를 고른 작은 표본이라 질문이 차이의 원인이라고 볼 수 없어요.</p></details>
  <section class="shelf"><h2>내 사건 수첩</h2><a id="daily" href="${next}">오늘의 사건 ↗</a><nav>${cases.map((item,i)=>`<a href="${caseFile(i)}" ${i===index?'aria-current="page"':''}>${item.name}</a>`).join('')}</nav>
  <small>첫 선택만 이 기기에 남겨요. 오늘의 사건은 한국 시각 자정에 바뀌어요.</small></section>
- </main><footer><a href="index.html">빈자리 극장</a><a href="demo.mp4">시연 영상</a><a href="games.html">보드게임 쪽지</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
+ </main><footer><a href="theater.html">빈자리 극장</a><a href="demo.mp4">시연 영상</a><a href="games.html">보드게임 쪽지</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
  <script type="application/json" id="case">${JSON.stringify({c,index}).replaceAll('<','\\u003c')}</script><script src="eraser.js"></script></body></html>`
 }

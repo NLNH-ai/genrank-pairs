@@ -33,6 +33,7 @@ test('영화와 조합만 보관하고 중복과 낡은 기록을 정리한다',
  assert.deepEqual(lib.read(),[sample])
  assert.ok(lib.watch(sample))
  assert.ok(lib.save(sample))
+ assert.ok(lib.save({...sample,names:[sample.name]}))
  assert.deepEqual(lib.read(),[{...sample,watched:true}])
  assert.ok(!lib.save({...sample,count:7}))
  assert.ok(lib.remove(sample))

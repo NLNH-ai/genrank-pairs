@@ -17,6 +17,10 @@ import {loadMatinee} from './matinee.mjs'
 import {loadRewind} from './rewind.mjs'
 import {loadArchive} from './archive.mjs'
 import {theater,playbill,stageFile} from './theater.mjs'
+import {audit,fullPool} from '../src/consensus.mjs'
+import {marquee} from './duo.mjs'
+import {premiere} from './premiere.mjs'
+import {loadExtraFilms} from './extra-films.mjs'
 
 const practice=process.argv.includes('--practice')
 const offline=process.argv.includes('--offline')
@@ -163,6 +167,14 @@ async function build(){
    if(pack.week!==week)throw Error('극장과 쪽지 측정 주가 달라요.')
    const archive=offline?JSON.parse(await readFile('examples/archive.json','utf8')):await loadArchive(week,pack.levels,key)
    if(archive.week!==week)throw Error('영화 기록과 극장 주차가 달라요.')
+   const extras=await loadExtraFilms(week,family,rewind,offline?null:key)
+   const analysis=audit(family.items,rewind.prior)
+   analysis.full=fullPool(family.items,extras)
+   await bundle({entryPoints:['public/blind.mjs'],outfile:out+'/blind.js',bundle:true,format:'iife',target:'es2020'})
+   await copyFile('public/blind.css',out+'/blind.css')
+   await sharp(Buffer.from(marquee(analysis.hit,analysis.pairs))).png().toFile(out+'/premiere.png')
+   await writeFile(out+'/index.html',premiere({week,level:family,prior:rewind.prior,extras,analysis,origin}))
+   paths.push('')
    const releases=[{week:archive.previous.week,counts:archive.previousCounts},{week,counts:archive.counts}]
    await writeFile(out+'/weekly.txt',JSON.stringify({version:1,weeks:releases}))
    await bundle({entryPoints:['public/stage.mjs'],outfile:out+'/stage.js',bundle:true,format:'iife',target:'es2020'})
@@ -180,7 +192,7 @@ async function build(){
      await writeFile(out+'/'+file,theater(pack,level,origin,null,archive,true))
    }
    const versions=new Map()
-   for(const asset of ['stage.css','stage.js','eraser.css','eraser.js','cards.css','search.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
+   for(const asset of ['blind.css','blind.js','stage.css','stage.js','eraser.css','eraser.js','cards.css','search.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
      versions.set(asset,createHash('sha256').update(await readFile(out+'/'+asset)).digest('hex').slice(0,12))
    }
    for(const path of paths){

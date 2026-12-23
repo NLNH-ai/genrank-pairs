@@ -42,10 +42,9 @@ function calendarFile(data,message){
 export function setupFamily({week,level,weekly,back,previous},apply){
  const store=collection(),shelf=get('familyShelf')
  let feed={version:1,weeks:weekly},selected=null,expanded=false,failed=false,loading=false
- const home=()=>level.id==='family'?'index.html':back
  const currentOnly=()=>store.read().filter(t=>t.id===level.id)
  function show(){
-   if(previous){location.assign(home()+'#familyShelf');return}
+   if(previous){location.assign(back+'#familyShelf');return}
    shelf.focus({preventScroll:true})
    shelf.scrollIntoView({block:'start'})
  }
@@ -112,7 +111,7 @@ export function setupFamily({week,level,weekly,back,previous},apply){
    const message=make('p','','familyNote')
    message.setAttribute('role','status')
    const sourceUrl=document.querySelector('link[rel="canonical"]').href
-   const remind=reminder(target,new URL(home()+'#familyShelf',sourceUrl).href)
+   const remind=reminder(target,new URL(back+'#familyShelf',sourceUrl).href)
    if(remind&&after==null&&!latest){
      const date=md(new Date(Date.parse(target)+259200000).toISOString().slice(0,10))
      body.append(button(date+' 19:30 한국 시간 · 확인 일정 받기','remind',()=>calendarFile(remind,message)))

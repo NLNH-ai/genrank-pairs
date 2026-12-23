@@ -41,7 +41,7 @@ try{
      assert.match(await text('#savedChoice'),/기록|저장/)
      await page.click('#returnToHall')
      await page.locator('#showtime').waitFor({state:'hidden'})
-     await page.waitForURL(url=>['/','/index.html'].includes(url.pathname))
+     await page.waitForURL(base+'theater.html#familyShelf')
      await fit('#familyShelf')
      assert.ok((await text('#familyShelf')).includes(name))
    }
@@ -54,6 +54,9 @@ try{
    await fit('#bill')
    await page.click('#top')
    await vote('극한직업')
+   await change(4,3)
+   await page.goto(base+'index.html#familyShelf')
+   await page.waitForURL(base+'theater.html#familyShelf')
    await change(4,3)
    await page.click('#restoreCast')
    assert.equal(await text('#filled'),'3/6')

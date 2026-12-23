@@ -34,12 +34,12 @@ try{
      await page.locator(id).waitFor({state:'hidden'})
      return result
    }
-   await page.goto(base)
+   await page.goto(base+'theater.html')
    await fit('#bill')
    await page.click('#seat5')
    assert.match(await title('담보').getAttribute('class'),/\bmatch\b/)
    await page.click('#hint')
-   await page.goto(base)
+   await page.goto(base+'theater.html')
    await pick(['극한직업','국제시장','마당을 나온 암탉'],5)
    const past=await inspect('#pastToggle','#past')
    assert.match(past,/5\/6/)
@@ -81,9 +81,11 @@ try{
    await fit('#vote')
    await page.click('#marathon')
    assert.equal(await text('#filled'),'6/6')
-   await page.goto(base+'#week=2026-12-20&pick=0.1.7&span=3')
+   const invitation='#week=2026-12-20&pick=0.1.7&span=3'
+   await page.goto(base+invitation)
+   await page.waitForURL(base+'theater.html'+invitation)
    await page.waitForFunction(()=>document.querySelector('#filled').textContent==='17/18')
-   await page.goto(base+'#week=2026-12-20&pick=0.1.1&span=3')
+   await page.goto(base+'theater.html#week=2026-12-20&pick=0.1.1&span=3')
    await page.waitForFunction(()=>document.querySelector('#filled').textContent==='0/18')
    await page.goto('about:blank')
    await page.goto(base+'#detective')

@@ -39,7 +39,11 @@ export function collection(storage=()=>window.localStorage){
    const records=read()
    const watched=records.some(t=>t.id===id&&t.name===name&&t.watched)
    const record={id,week,name,names,count,watched}
-   return valid(record)&&write([record,...records.filter(t=>!sameChoice(t,record))])
+   if(!valid(record))return false
+   // A blind vote for the same film must not erase the saved puzzle lineup.
+   const old=records.find(t=>sameChoice(t,record))
+   if(names.length===1&&old?.names.length>1)record.names=old.names
+   return write([record,...records.filter(t=>!sameChoice(t,record))])
  }
  function watch(record){
    const records=read()
