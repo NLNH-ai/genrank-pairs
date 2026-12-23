@@ -15,6 +15,7 @@ import {lunchPage,snack} from './lunch-page.mjs'
 import {publishSearch} from './search.mjs'
 import {loadMatinee} from './matinee.mjs'
 import {loadRewind} from './rewind.mjs'
+import {loadArchive} from './archive.mjs'
 import {theater,playbill,stageFile} from './theater.mjs'
 
 const practice=process.argv.includes('--practice')
@@ -160,14 +161,23 @@ async function build(){
    const family=pack.levels.find(l=>l.id==='family')
    const rewind=!family?null:offline?JSON.parse(await readFile('examples/rewind.json','utf8')):await loadRewind(week,family,key)
    if(pack.week!==week)throw Error('극장과 쪽지 측정 주가 달라요.')
+   const archive=offline?JSON.parse(await readFile('examples/archive.json','utf8')):await loadArchive(week,pack.levels,key)
+   if(archive.week!==week)throw Error('영화 기록과 극장 주차가 달라요.')
+   const releases=[{week:archive.previous.week,counts:archive.previousCounts},{week,counts:archive.counts}]
+   await writeFile(out+'/weekly.txt',JSON.stringify({version:1,weeks:releases}))
    await bundle({entryPoints:['public/stage.mjs'],outfile:out+'/stage.js',bundle:true,format:'iife',target:'es2020'})
-   const styles=await Promise.all(['stage','showtime'].map(name=>readFile('public/'+name+'.css','utf8')))
+   const styles=await Promise.all(['stage','foyer','showtime'].map(name=>readFile('public/'+name+'.css','utf8')))
    await writeFile(out+'/stage.css',styles.join('\n'))
    for(const level of pack.levels){
      const file=stageFile(pack,level)
      paths.unshift(file)
-     await writeFile(out+'/'+(file||'index.html'),theater(pack,level,origin,level===family?rewind:null))
+     await writeFile(out+'/'+(file||'index.html'),theater(pack,level,origin,level===family?rewind:null,archive))
      await sharp(Buffer.from(playbill(level))).png().toFile(out+'/stage-'+level.id+'.png')
+   }
+   for(const level of archive.previous.levels){
+     const file='previous-'+level.id+'.html'
+     paths.push(file)
+     await writeFile(out+'/'+file,theater(pack,level,origin,null,archive,true))
    }
    const versions=new Map()
    for(const asset of ['stage.css','stage.js','eraser.css','eraser.js','cards.css','search.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){

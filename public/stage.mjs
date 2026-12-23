@@ -1,9 +1,11 @@
 import {score,compare,challenge} from '../src/matinee.mjs'
 import {monitor} from './health.mjs'
 import {openShowtime} from './showtime.mjs'
+import {setupFamily} from './family.mjs'
 
 const byId=id=>document.getElementById(id)
-const {week,level,prior}=JSON.parse(byId('show').textContent)
+const show=JSON.parse(byId('show').textContent)
+const {week,level,prior}=show
 const {items,limit,theme}=level
 const tickets=[...byId('bill').children],seats=[...document.querySelectorAll('.seat')]
 const spaces=mask=>seats.flatMap((_,i)=>mask&(1<<i)?[i+1]:[])
@@ -23,7 +25,7 @@ function mode(active){
  byId('marathon').setAttribute('aria-pressed',String(active))
  byId('marathon').textContent=active?'한 주로 돌아가기':'3주 도전'
  document.querySelector('.intro h2').textContent=active?'세 편으로 3주 최고점 '+goal.best+'점에 도전':'세 편으로 여섯 자리를 채워요'
- document.querySelector('.intro p').textContent=active?'세 줄에 한 주씩, 켜진 자리를 모두 더해요. 후보는 이번 주와 같아요.':'의자 하나가 AI 답변 하나예요. 작품을 고르면 그 이름이 나온 자리에 불이 켜져요.'
+ document.querySelector('.intro p').textContent=active?'한 줄에 한 주씩, 켜진 자리를 모두 더해요.':'의자 하나는 AI 답변 하나예요. 만석이면 가족 투표가 열려요.'
  hall.classList.toggle('triple',active)
  hall.replaceChildren(...(active?weeks.flatMap(({week},row)=>{
    const date=document.createElement('b')
@@ -103,13 +105,16 @@ function explain(match){
    return (focus%6+1)+'번에 나온 후보 · '+(labels(ids)||'이번 주 후보에는 없어요.')
  }
  const {filled,mask,overlap,perfect}=match
- if(!chosen.length)return '가장 많이 나온 작품부터 골라 볼까요?'
+ if(!chosen.length)return show.previous?'이 주의 상위 세 편은 만석일까요?':'작품을 누르면 그 이름이 나온 자리가 켜져요.'
  if(won){
    if(perfect)return '겹침 없이 만석! '+level.combos+'개 조합 중 '+level.perfect+'개만 가능해요.'
    return '만석! '+(overlap+6)+'번 등장 · 겹침 '+overlap+'회'+(level.perfect?' · 겹침 0에도 도전해 보세요.':' · 이제 함께 투표해 보세요.')
  }
  const gap=spaces(63^mask)
  if(chosen.length===limit){
+   if(filled===3&&show.repeat?.every(i=>chosen.includes(i))){
+     return '세 편 모두 '+spaces(mask).join('·')+'번에 몰렸어요. 한 편씩 바꿔 보세요.'
+   }
    const free=[...chosen].reverse().find(i=>result(chosen.filter(j=>j!==i)).filled===filled)
    return gap.join('·')+'번이 비었어요. '+(free!==undefined?'‘'+items[free].name+'’ 없이도 '+filled+'자리예요.':'한 장을 다시 눌러 바꿔 보세요.')
  }
@@ -143,7 +148,22 @@ function paint(){
  tickets.forEach((button,i)=>{
    button.setAttribute('aria-pressed',String(chosen.includes(i)))
    button.classList.toggle('match',matches(i))
+   const gain=spaces(items[i].mask&~match.mask).length
+   const preview=!longRun&&chosen.length>0&&chosen.length<limit&&!chosen.includes(i)
+   button.lastElementChild.innerHTML=preview?(gain?'+'+gain:'0')+'<small>자리</small>':items[i].count+'<small>회</small>'
+   button.classList.toggle('adds',preview&&gain>0)
  })
+ byId('basket').hidden=!chosen.length
+ if(show.repeat)byId('lastCast').hidden=!!chosen.length||longRun
+ byId('miniScore').textContent=byId('filled').textContent
+ byId('cast').replaceChildren(...chosen.map(i=>{
+   const b=document.createElement('button')
+   b.textContent=items[i].name+' ×'
+   b.setAttribute('aria-label',items[i].name+' 빼기')
+   b.onclick=()=>select(chosen.filter(n=>n!==i))
+   return b
+ }))
+ document.querySelector('.counter small').textContent=!longRun&&chosen.length&&chosen.length<limit?'추가로 켜지는 자리 수':'점 6개는 좌석 순서예요'
  if(!byId('past').hidden)replay()
  progress()
 }
@@ -180,6 +200,11 @@ function restore(){
 
 function start(){
  monitor(byId,week+' 주',week)
+ const family=theme==='film'?setupFamily(show,indices=>{
+   mode(false)
+   select(indices)
+   byId('play').scrollIntoView({block:'start'})
+ }):null
  tickets.forEach((button,i)=>button.onclick=()=>{
    if(chosen.includes(i))return select(chosen.filter(n=>n!==i))
    if(chosen.length===limit){
@@ -201,13 +226,16 @@ function start(){
    paint()
  }
  byId('top').onclick=()=>select(top)
+ if(show.repeat)byId('lastCast').onclick=()=>select(show.repeat)
  byId('reset').onclick=()=>select([])
  byId('vote').onclick=()=>{
    if(!won)return
    const url=new URL(location.pathname,location.origin)
    url.hash=new URLSearchParams({week,pick:chosen.join('.')}).toString()
    if(longRun)url.hash+='&span=3'
-   openShowtime({names:chosen.map(i=>items[i].name),theme,week,url:url.href})
+   const names=chosen.map(i=>items[i].name)
+   const callbacks=family?{onWinner:name=>family.onWinner(name,names),onReturn:family.onReturn}:{}
+   openShowtime({names,theme,week,url:url.href,...callbacks})
  }
  byId('genre').onchange=e=>location.assign(e.target.value)
  if(prior.length){
