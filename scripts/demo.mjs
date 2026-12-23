@@ -8,6 +8,7 @@ import {createStudio,encode} from './demo-studio.mjs'
 
 const practice=process.argv.includes('--practice')
 const letters=process.argv.includes('--letters')
+const theater=process.argv.includes('--theater')
 const dir=practice?'preview':process.argv.includes('--live')?'live':'dist'
 const server=serve(dir,0)
 await once(server,'listening')
@@ -28,7 +29,7 @@ async function walkthrough(){
  page.setDefaultTimeout(9000)
  const errors=[]
  page.on('pageerror',error=>errors.push(error.message))
- await page.clock.install({time:new Date('2026-12-23T19:00:00+09:00')})
+ if(letters||theater)await page.clock.install({time:new Date('2026-12-23T19:00:00+09:00')})
  const home=letters?base+'/film-card-0.html':base
  await page.goto(home)
  const {week}=await (await page.request.get(base+'/measurement.txt')).json()
@@ -45,13 +46,132 @@ async function walkthrough(){
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),title)
    const shot=await page.screenshot({animations:'disabled',caret:'hide'})
    console.log((studio.times.reduce((a,b)=>a+b,0)/25).toFixed(2),title.replace('\n',' '))
-   await studio.capture(shot,chapter,title,caption,seconds,{point,name})
+   const measured=letters?week:JSON.parse(await page.textContent('#show')).week
+   await studio.capture(shot,chapter,title,caption,seconds,{point,name,measured})
    if(control)await control.click()
  }
  if(letters)await movieNight(page,record,studio,home)
- else await emptySeats(page,record,week)
+ else if(theater)await emptySeats(page,record,week)
+ else await familyReplay(page,record,week)
  assert.deepEqual(errors,[])
  return studio
+}
+
+// Revisit by opening the published archive, never by changing the visitor's
+// clock, injecting storage, or standing in for an unreleased weekly feed.
+async function familyReplay(page,record,week){
+ assert.equal(week,'2026-12-20','실측 시연의 날짜와 자막을 갱신하세요.')
+ const film=name=>page.locator('#bill button[data-name="'+name+'"]')
+ const vote=name=>page.locator('#voteChoices').getByRole('button',{name,exact:true})
+ const text=async id=>(await page.innerText(id)).replace(/\s/g,'')
+ const seats=async count=>assert.equal(await text('#filled'),count+'/6')
+ const previous=['수상한 그녀','극한직업','국제시장']
+ const watched=page.locator('#watched[aria-pressed=true]')
+ let chapter='두 주의 실측 자료 다시 보기'
+ const cut=(...args)=>record(chapter,...args)
+ async function focus(selector,block='center'){
+   const part=page.locator(selector)
+   await part.waitFor({state:'visible'})
+   await page.evaluate(()=>document.fonts.ready)
+   await part.evaluate((el,block)=>el.scrollIntoView({block,behavior:'instant'}),block)
+ }
+ async function selected(expected){
+   const names=await page.locator('#bill button[aria-pressed=true]').evaluateAll(list=>list.map(el=>el.dataset.name))
+   assert.deepEqual(names.sort(),[...expected].sort())
+ }
+ async function showSaved(name){
+   await page.waitForSelector('#savedChoice')
+   assert.equal(await text('#voteWinner'),name)
+   assert.match(await text('#savedChoice'),/기록|저장/)
+   assert.doesNotMatch(await text('#savedChoice'),/못했|차단|실패/)
+ }
+ async function shelf(name){
+   await page.locator('#showtime').waitFor({state:'hidden'})
+   await page.waitForURL(url=>['/','/index.html'].includes(url.pathname))
+   await page.locator('#familyShelf').filter({hasText:name}).waitFor()
+   await focus('#familyShelf')
+ }
+ async function comparePick(){
+   await shelf('극한직업')
+   await page.locator('#changeAfter').filter({hasText:/3\s*\/\s*6/}).waitFor()
+   assert.match(await text('#changeBefore'),/4\/6/)
+   await focus('#familyShelf')
+ }
+
+ await page.waitForSelector('#openPrevious')
+ await cut(3.8,'지난주엔 만석.\n이번 주엔?','같은 질문에 대한 두 주의 AI 답변을\nGenRank.com API로 비교해요.',null,'family-home')
+ await cut(3,'지난주판을 열어요','12월 13일 주에 실제로 수집된\nAI 답변 여섯 개를 불러옵니다.','#openPrevious')
+ await page.waitForURL(url=>url.pathname==='/previous-family.html')
+ assert.equal(JSON.parse(await page.textContent('#show')).week,'2026-12-13')
+ chapter='12월 13일 주 실측'
+ await cut(3.6,'의자 하나가\nAI 답변 하나','제목이 나온 자리에 불이 켜져요.\n가장 자주 나온 세 편을 골라요.','#top')
+ await selected(previous)
+ await seats(6)
+ await focus('.game','start')
+ await cut(4,'네 번씩 나온\n세 편으로 만석','수상한 그녀, 극한직업, 국제시장.\n여섯 답변이 모두 켜졌어요.','#vote','family-previous')
+
+ chapter='가족 투표 시연'
+ await cut(2.8,'첫 표는 극한직업','휴대폰 한 대로 돌아가며 골라요.',vote('극한직업'),'family-vote')
+ await cut(2,'선택은 가리고','옆 사람에게 폰을 넘겨요.','#passVote')
+ await cut(2,'둘째도 극한직업','이제 두 사람이 다 골랐어요.',vote('극한직업'))
+ await cut(1.6,'표를 열어 볼까요?','이 두 표는 시연을 위한 선택이에요.','#closeVote')
+ await showSaved('극한직업')
+ await cut(3.8,'극한직업 두 표!','후보와 결과는 이 기기에 남고\n각자 던진 표는 남지 않아요.','#returnToHall','family-saved')
+
+ chapter='12월 20일 주 실측'
+ await comparePick()
+ await cut(4.4,'극한직업이\n4번에서 3번으로','매주 여섯 답변에서 이 제목이\n몇 번 나왔는지 비교할 수 있어요.',null,'family-change')
+ await page.reload()
+ await comparePick()
+ await cut(3.4,'다시 열어도\n기억해요','저장한 세 편을 이번 주 좌석에\n그대로 올려 볼게요.','#restoreCast')
+ await selected(previous)
+ await seats(3)
+ assert.deepEqual(await page.locator('.chairs .seat.on').evaluateAll(list=>list.map(el=>el.id)),['seat2','seat4','seat6'])
+ await focus('.game','start')
+ await cut(4.4,'같은 세 편인데\n절반이 비었어요','세 제목이 이번 주에는\n2, 4, 6번 답변에만 몰렸어요.',null,'family-restore')
+
+ chapter='우리 집 후보 바꾸기'
+ await cut(2.4,'국제시장을 빼고','극한직업과 같은 세 자리예요.',film('국제시장'))
+ await cut(2.4,'한 편 교체','마당을 나온 암탉을 넣어 봐요.',film('마당을 나온 암탉'))
+ await seats(5)
+ await cut(2.8,'두 자리가 더\n켜졌어요','수상한 그녀를 빼고\n마지막 한 자리를 찾아요.',film('수상한 그녀'),'family-five')
+ await seats(5)
+ await cut(2.4,'5번을 누르면?','이 자리를 채울 후보가 보여요.','#seat5')
+ assert.match(await film('담보').getAttribute('class'),/\bmatch\b/)
+ await cut(2.6,'담보를 찾았어요','두 번 나온 이 영화가\n마지막 빈자리를 채울까요?',film('담보'))
+ await seats(6)
+ await selected(['극한직업','마당을 나온 암탉','담보'])
+ await focus('.game','start')
+ await cut(3.4,'다시 만석!','극한직업은 그대로 두고\n두 편만 바꿨어요.','#vote','family-six')
+
+ chapter='이번 주 가족 투표 시연'
+ await cut(2.4,'이번엔 담보에\n한 표','새로 찾은 영화에 투표해요.',vote('담보'))
+ await page.click('#passVote')
+ await cut(2,'한 표 더!','두 번째 사람도 담보를 골라요.',vote('담보'))
+ await page.click('#closeVote')
+ await showSaved('담보')
+ await cut(3.4,'이번 주엔 담보','가족 기록에서 다음 주에\n비교할 제목을 확인해요.','#returnToHall','family-winner')
+
+ chapter='다음 측정 기다리기'
+ await shelf('담보')
+ assert.match(await text('#waiting'),/12\/27/)
+ await cut(4,'12월 27일 주는\n아직 대기 중','다음 주 답변이 공개되면\n담보가 나온 횟수를 비교해요.',null,'family-waiting')
+ if(await page.isVisible('#remind')){
+   const downloading=page.waitForEvent('download')
+   await cut(3.6,'다음 수요일에\n다시 만나요','가족 기록으로 돌아오는 주소가\n담긴 일정 파일을 받아요.','#remind')
+   const ics=await readFile(await (await downloading).path(),'utf8')
+   assert.match(ics,/DTSTART:20261230T103000Z/)
+   assert.match(ics,/index.html#familyShelf/)
+ }
+ await cut(2.8,'본 영화 표시','시연용으로 관람 표시를 남겨요.','#watched')
+ await watched.waitFor()
+ await page.reload()
+ await shelf('담보')
+ await watched.waitFor()
+ await cut(3.2,'다시 와도\n표시가 남아요','이 기기에 남은 지난 선택도\n함께 볼까요?','#historyToggle','family-watched')
+ await focus('#familyShelf')
+ assert.match(await text('#familyShelf'),/극한직업/)
+ await cut(4.4,'지난주 극한직업,\n이번 주 담보','다음 주엔 이 기록부터 시작해요.\nnlnh-ai.github.io/genrank-pairs/',null,'family-history')
 }
 
 // These captions describe a particular published week. Stop on a new measurement

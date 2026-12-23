@@ -69,7 +69,7 @@ export async function createStudio(browser,base,week,matinee=false){
  const times=[],images=[]
  await mkdir(output,{recursive:true})
 
- async function capture(input,scene,title,caption,seconds,{name,point,poster=false}={}){
+ async function capture(input,scene,title,caption,seconds,{name,point,poster=false,measured=week}={}){
    if(name){
      await writeFile(output+'/'+name+'.png',input)
      images.push(name+'.png')
@@ -90,7 +90,7 @@ export async function createStudio(browser,base,week,matinee=false){
      const screen=img.getBoundingClientRect()
      if(screen.top<0||screen.bottom>innerHeight||screen.right>innerWidth)throw Error('화면 크기 초과 '+title)
      return screen.toJSON()
-   },{scene,title,caption,source:'GenRank.com  ·  '+week+' 시작 주',url:'data:image/png;base64,'+input.toString('base64'),poster})
+   },{scene,title,caption,source:'GenRank.com API  ·  '+measured+' 시작 주 실측',url:'data:image/png;base64,'+input.toString('base64'),poster})
    // Keep the concat input consistently RGBA. Switching RGB/RGBA resets ffmpeg's
    // fps filter and silently discards the held frames before each tap.
    const frame=await sharp(await sheet.screenshot()).ensureAlpha().png({compressionLevel:1}).toBuffer()

@@ -1,8 +1,8 @@
 # 짝꿍문구 · 빈자리 극장
 
-**가족 영화를 세 편 고른다면, 세 번씩 나온 영화만 고르면 될까요?** 극한직업을 눌러 보세요. 국제시장을 더해도 불 켜진 자리는 그대로 세 개입니다. 두 영화가 똑같은 AI 답변 세 곳에 나왔거든요.
+**지난주에 여섯 자리를 가득 채운 영화 세 편이 이번 주엔 세 자리만 채웠습니다.** 가족이 고른 영화 한 편을 기억해 두고 다음 주에는 어느 후보를 바꿔야 다시 만석이 될지 함께 풀어 보는 게임입니다.
 
-[빈자리 극장 열기](https://nlnh-ai.github.io/genrank-pairs/) · [91초 시연 영상](https://nlnh-ai.github.io/genrank-pairs/demo.mp4) · [공포 영화 두 편으로 도전](https://nlnh-ai.github.io/genrank-pairs/horror.html) · [기존 금지어 쪽지](https://nlnh-ai.github.io/genrank-pairs/film-card-0.html)
+[지금 플레이하기](https://nlnh-ai.github.io/genrank-pairs/) · [지난주 실측판부터 시작](https://nlnh-ai.github.io/genrank-pairs/previous-family.html) · [81초 모바일 시연](https://nlnh-ai.github.io/genrank-pairs/demo.mp4) · [금지어 쪽지](https://nlnh-ai.github.io/genrank-pairs/film-card-0.html)
 
 **로컬 실행**은 Node.js 22.13 이상에서 다음 두 줄이면 됩니다. [첫 화면](http://127.0.0.1:4717)에서 키나 로그인 없이 공개판과 같은 집계로 플레이합니다.
 
@@ -16,22 +16,35 @@ npm run dev
 | 빌드 시 요청 | 게임에서 하는 일 |
 | --- | --- |
 | `GET /api/v2/runs?language=ko` | [완료된 측정 주](src/api.mjs)를 고릅니다. 공개판의 기준일은 2026년 12월 20일입니다. |
-| `GET /api/v2/questions/{slug}/results?language=ko&week=YYYY-MM-DD` | [이번 주 질문 6개](scripts/matinee.mjs)와 [가족 영화의 지난 두 주](scripts/rewind.mjs)에서 추출한 이름으로 좌석, 겹침, 정답 조합, 3주 도전의 최고점을 계산합니다. |
+| `GET /api/v2/questions/{slug}/results?language=ko&week=YYYY-MM-DD` | [이번 주 질문 6개](scripts/matinee.mjs)와 [가족 영화의 지난 두 주](scripts/rewind.mjs)에서 추출한 이름으로 좌석과 3주 최고점을 정합니다. [주간 갱신](scripts/weekly-feed.mjs)은 같은 경로로 가족 영화·공포 영화의 다음 주 등장 횟수를 계산합니다. |
 | `GET /api/v2/categories/{key}/graph?language=ko&nodes=24&min_answers=1&domains=1` | 보너스 스티커 퍼즐의 짝과 점수를 공동 언급 횟수로 계산합니다. |
 
-<img src="media/seats.png" width="232" alt="여섯 개의 빈 의자와 가족 영화 입장권"> <img src="media/seats-five.png" width="232" alt="빈도 상위 세 편의 5번 빈자리"> <img src="media/seats-six.png" width="232" alt="국제시장을 담보로 바꾸면 여섯 자리 만석">
 
-## 5번 자리를 채우면 무슨 일이 생길까?
+<img src="media/family-previous.png" width="232" alt="12월 13일 주의 상위 세 편으로 여섯 좌석을 채운 화면"> <img src="media/family-change.png" width="232" alt="저장한 극한직업이 등장한 답변이 4개에서 3개로 변한 모습"> <img src="media/family-restore.png" width="232" alt="같은 세 편을 다시 불러오니 세 자리만 켜짐">
 
-주말에 함께 볼 영화를 정할 때, 매번 비슷한 추천 목록이 돌아오면 첫 세 편부터 고르기 쉽습니다. 이 게임은 **다른 답변에만 등장한 선택지**를 찾아서 가족이 직접 투표할 세 편을 만듭니다.
+## 다음 주까지 기다리지 않고 두 주를 플레이하는 방법
 
-1. [가족 영화](https://nlnh-ai.github.io/genrank-pairs/)에서 **많이 나온 세 편 골라 보기**를 누르세요. 각 세 번, 모두 아홉 번 나왔는데 여섯 답변 중 다섯 개만 채워집니다.
-2. 국제시장을 다시 눌러 빼고 빈 5번 자리를 누르세요. 두 번 나온 담보가 표시됩니다. 담보를 넣으면 여섯 자리 모두 켜집니다.
-3. 다시 고르기에서 이번엔 겹침 없이 만석을 만드세요. **3주 도전**을 누르면 같은 세 편으로 18자리에 도전할 수 있습니다. 3주간의 합이 가장 큰 조합을 찾으세요.
-4. 만석이나 3주 최고점을 달성하면 **함께 투표하고 약속 잡기**를 누르세요. 폰 한 대를 돌려서 각자 하나를 고릅니다. 이전 선택은 가려집니다. 두 표부터 마감할 수 있고 동점이면 공동 1위 중에서 상의해 정합니다.
-5. 한국 시간으로 미래 시각을 입력하세요. 약속 문구를 복사하거나 `.ics` 파일을 받아 캘린더에서 열 수 있습니다. 누구에게도 자동으로 전송되지 않습니다.
+1. 첫 화면에서 **지난주부터 해보기**를 누르세요. 2026년 12월 13일 시작 주의 [가족 영화 질문](https://www.genrank.com/ko-kr/q/film-korean-best-general-6)으로 돌아갑니다. 의자 하나가 AI 답변 하나입니다.
+2. **많이 나온 세 편 골라 보기**를 누르세요. 수상한 그녀·극한직업·국제시장은 각각 4번 나왔고, 함께 고르면 여섯 답변 모두에 적어도 한 편이 등장합니다.
+3. **함께 투표하고 약속 잡기**에서 폰 한 대를 돌려 투표하세요. 두 표부터 마감할 수 있고 동점이면 공동 1위끼리 상의해 정합니다. 영상에서는 두 사람이 극한직업을 선택합니다.
+4. **가족 기록 보기**를 누르세요. 같은 질문의 12월 20일 시작 주에서 극한직업은 4/6에서 3/6으로 바뀝니다. 화면을 닫았다가 같은 브라우저에서 열어도 기록이 남습니다.
+5. **12/20 주에 다시 맞추기**를 누르면 세 영화가 2·4·6번 답변에만 몰립니다. 극한직업을 남기고 국제시장을 마당을 나온 암탉으로, 수상한 그녀를 담보로 교체해 보세요. 3자리에서 5자리, 다시 6자리가 됩니다.
+6. 다음 영화로 담보를 고르면 12월 27일 시작 주의 실제 측정을 기다립니다. 비교할 수요일의 확인 일정을 파일로 받아 캘린더에 넣을 수 있습니다. 주소를 다시 열면 선택한 영화가 몇 번 등장했는지 표시됩니다. **본 영화로 표시**한 작품은 다른 후보 목록에서 빠집니다.
 
-<img src="media/seats-ballot.png" width="232" alt="가족 투표 시작"> <img src="media/seats-winner.png" width="232" alt="동점 협의로 기적을 정한 뒤 일정 파일 저장"> <img src="media/seats-horror.png" width="232" alt="공포 영화에서 곡성이 채운 다섯 자리">
+| 동일한 세 제목 | 12/13 주 | 12/20 주 |
+| --- | ---: | ---: |
+| 수상한 그녀 | 4/6 | 2/6 |
+| 극한직업 | 4/6 | 3/6 |
+| 국제시장 | 4/6 | 3/6 |
+| 세 편 중 하나 이상 등장한 서로 다른 답변 | **6/6** | **3/6** |
+
+같은 영화의 변화와 **조합 전체의 변화**는 다릅니다. 이번 주에 극한직업과 국제시장은 등장한 세 답변이 같고, 수상한 그녀가 나온 두 답변도 그 안에 있습니다. 이 차이를 [두 주의 집계](examples/archive.json)와 [재방문 테스트](tests/family-ui.mjs)에서 검산할 수 있습니다. 예시 투표는 시연용 선택이며 각 주의 등장 횟수는 GenRank.com 실측입니다.
+
+<img src="media/family-saved.png" width="232" alt="득표 결과와 기기에 저장한 영화 티켓"> <img src="media/family-waiting.png" width="232" alt="12월 27일 주 실측 대기와 캘린더 확인 일정"> <img src="media/family-history.png" width="232" alt="다시 방문해 확인한 두 주의 선택">
+
+## 한 손으로 플레이하기
+
+화면 폭이 750px 이하이면 좌석과 후보를 위아래로 배치하고, 고른 제목과 점수가 후보 목록 위에 붙습니다. 제목을 터치해 선택을 취소할 수 있습니다. 작품을 하나 고른 뒤부터 다른 입장권 오른쪽에 표시되는 **+자리**는 그 영화를 추가하면 새로 켜질 답변 수입니다. 아무 자리나 누르면 거기에 등장한 영화만 강조됩니다. 화면 높이가 699px 이하일 때는 극장과 안내문 여백을 줄입니다. 데스크톱에서는 왼쪽 좌석을 고정하고 오른쪽에 후보를 놓습니다.
 
 ## 한 주의 정답이 세 주의 정답도 될까?
 
@@ -72,20 +85,21 @@ npm run dev
 - **검산**은 선택 순서를 무시합니다. 여섯 판에서 두 답변 이상 등장한 후보로 217개, 한 번 나온 이름까지 넣어 18,300개 조합을 각각 셌습니다. 3주 합계는 주별 점수를 더합니다. 이는 과거 기록을 재생한 결과입니다. 실제 관객 선호나 작품 품질, 가족 적합성, 이후 주의 성적을 예측하지 않습니다.
 - **재현 범위**는 [게임판](examples/matinee.json)과 [과거 두 주](examples/rewind.json)의 파생 집계입니다. 한 번 등장한 이름은 개별 공개하지 않아 확대 조건의 재계산에는 원자료가 필요합니다. [단위 테스트](tests/matinee.test.mjs)에서 기본 조합은 공개 좌석표를 풀어 다시 계산합니다.
 
-## 빌드와 보관 범위
+## 다음 주 갱신과 개인 기록
 
-- `npm run dev`는 [기존 금지어 쪽지와 보너스 게임 집계](examples/published.json)도 함께 읽어 `showcase/offline`을 만듭니다. 플레이 중에 외부 API를 호출하지 않습니다.
-- 최신 주를 조회하려면 Git에서 제외한 `.env.local`에 본인의 `GENRANK_API_KEY`를 설정하고 `npm run live`, `node scripts/serve.mjs live` 순으로 실행합니다. 예시와 같은 주는 공개 집계를 재사용합니다. 외부 조회 주소는 `https://www.genrank.com`입니다.
-- 정적 배포는 `SITE_URL`에 실제 HTTPS 기본 주소를 지정하고 `npm run build`로 `dist/`를 만듭니다. 새 주에 응답 수나 구성이 달라지면 성립하는 문제만 만듭니다. 이전 주가 필요한데 자료를 검증하지 못하면 빌드를 중단합니다. 웹에서는 [갱신 상태](public/health.mjs)를 확인하며 오류가 나도 이미 열린 판은 유지합니다.
-- 공개 파일에 API 키와 답변 원문을 넣지 않습니다. 극장에서는 주차별 만석 여부만 브라우저에 남깁니다. 투표는 창을 닫으면 사라집니다. 초대 링크에는 주차와 고른 후보 번호, 3주 모드 여부가 들어가며 새 주로 교체되면 새 판이 열립니다.
-- [금지어 쪽지](https://nlnh-ai.github.io/genrank-pairs/film-card-0.html)에서는 힌트로 쪽지를 주고받고 다음 날 복습할 수 있습니다. [질문 지우개](https://nlnh-ai.github.io/genrank-pairs/eraser.html)와 [스티커](https://nlnh-ai.github.io/genrank-pairs/sticker.html)도 기존 주소에서 열립니다.
+- [가족 기록](src/family.mjs)은 날짜, 영화 주제, 선택한 이름, 후보 조합과 등장 횟수, 관람 표시를 같은 브라우저에 최근 24건까지 보관합니다. 개별 표나 약속 시각은 저장하지 않습니다. 기록 하나씩 삭제할 수 있습니다. 브라우저 데이터를 지우거나 다른 기기에서 열면 동기화되지 않습니다. 저장 차단 시에도 투표와 일정 기능은 계속됩니다.
+- [공개 집계 파일](https://nlnh-ai.github.io/genrank-pairs/weekly.txt)은 모든 방문자에게 동일합니다. 제목마다 등장한 **서로 다른 답변 수**만 기록합니다. 방문자의 선택은 브라우저 안에서 이 파일과 대조합니다. 정확히 7일 뒤의 측정과 가장 최근 측정을 구분합니다. 확인한 답변에 제목이 없으면 0회, 자료가 불충분하면 대기 또는 비교 불가로 표시합니다.
+- [주간 실행기](scripts/weekly.mjs)는 완료된 한국어 측정 중 아직 없는 주를 조회합니다. 같은 질문 문구와 서로 다른 정상 응답 6개가 확인된 주제만 반영합니다. 최대 12주를 유지합니다. 최신 추천에서 본 작품을 제외한 다음 후보를 저장해 이후 주에도 비교할 수 있습니다.
+- 비교 자료와 새 추천 목록은 독립적으로 갱신합니다. 재현용 퍼즐과 세 주 도전은 배포 시점 자료를 유지합니다. 다음 측정이 아직 없거나 불러오지 못하면 기존 판을 계속 풀 수 있습니다. [검증 조건](scripts/archive.mjs)과 [갱신 테스트](tests/weekly.test.mjs)를 참고하세요.
+- 로컬에서 `GENRANK_API_KEY`를 Git 제외 파일 `.env.local`에 넣고 `npm run weekly:check`로 확인합니다. `npm run weekly:publish`는 원본 저장소의 게시 권한이 있는 운영 환경에서 바뀐 `weekly.txt`만 `gh-pages`에 반영합니다. 기존 페이지, 재심사와 응모 정보는 건드리지 않습니다. 갱신에는 PC의 로그인 세션, 인터넷, Git 자격 증명이 필요합니다.
 
-## 테스트와 시연
+## 빌드와 검증
 
-`npm test`로 단위 테스트를, `npm run test:offline`으로 71개 공개 경로를 검사합니다. 이어서 Windows의 Chrome 또는 Playwright Chromium으로 `node tests/theater-ui.mjs`를 실행하면 320·390·1366px에서 좌석, 세 주 점수, 초대 링크, 동점 없는 투표, 한국 시간 일정 파일과 이전 링크를 확인합니다. `--dist`를 붙이면 배포용 폴더를 검사합니다.
-
-[시연 영상](media/demo.mp4)은 실제 Chrome 모바일 화면을 390×844, 픽셀 배율 2로 기록했습니다. [19초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=19)에 5번을 누르고, [40초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=40)에 후보 조건을 바꿔 검산하고, [53초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=53)에 3주 도전, [66초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=66)에 투표와 동점 결정을 시연합니다. 일정 예시는 시연 브라우저 시각을 2026년 12월 23일로 설정했습니다. 배포 빌드와 FFmpeg·FFprobe가 있으면 `node scripts/demo.mjs`로 같은 주차의 영상을 재현할 수 있습니다. `--publish`로 저장소에 복사한 뒤 다시 빌드하면 공개본에 반영됩니다.
+- `npm run dev`는 [공개 집계](examples/published.json)와 주차별 파일을 읽어 `showcase/offline`을 만듭니다. 브라우저는 같은 출처의 파일만 요청합니다. 키와 AI 답변 원문은 공개하지 않습니다.
+- 최신 자료로 전체 판을 새로 만들 때는 `npm run live` 다음 `node scripts/serve.mjs live`를 실행합니다. 정적 배포는 `SITE_URL`에 공개 HTTPS 기본 주소를 지정하고 `npm run build`로 `dist/`를 만듭니다. 배포 전 원격의 주간 자료가 더 최신이면 해당 이력을 유지하세요. 갱신 시점에 따라 풀 수 있는 문제가 달라질 수 있습니다.
+- `npm test`로 단위 테스트를, `npm run test:offline`으로 72개 경로를 검사합니다. 이어서 `node tests/family-ui.mjs`와 `node tests/theater-ui.mjs`로 Chrome 320·390·1366px에서 저장, 복원, 삭제, 일정 파일, 저장 차단, 이전 링크를 검사합니다. 미래 주차 검증은 테스트에서만 모의 자료를 사용합니다.
+- [시연 영상](media/demo.mp4)은 390×844 Chrome 화면을 픽셀 배율 2로 기록했습니다. [14초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=14)에 투표, [26초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=26)에 4→3회, [34초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=34)에 6→3칸, [51초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=51)에 새 만석, [62초](https://nlnh-ai.github.io/genrank-pairs/demo.mp4#t=62)에 다음 주 대기와 확인 일정을 볼 수 있습니다. 12월 20일 주 빌드에서 FFmpeg와 FFprobe 설치 후 `node scripts/demo.mjs --publish`로 제작하고 다시 빌드합니다. 실제로 날짜가 지난 일정 버튼은 표시하지 않습니다.
 
 ## 제작 도구와 출처
 
-데이터는 [GenRank.com](https://www.genrank.com/ko-kr/)에서 가져왔습니다. 기획과 분석, 코드, CSS 좌석과 커튼, 화면 문구, 테스트와 영상 자막 제작에 OpenAI Codex를 사용했습니다. esbuild로 번들하고 Playwright로 Chrome을 조작해 Sharp와 FFmpeg로 무음 시연 영상을 편집했습니다. [Black Han Sans](https://github.com/zesstype/Black-Han-Sans)의 SIL Open Font License 원문은 배포본의 `type/LICENSE`에 들어 있습니다. 짝꿍문구는 독립 공모전 참가작입니다.
+데이터는 [GenRank.com](https://www.genrank.com/ko-kr/)에서 가져왔습니다. 기획과 분석, 코드, CSS 좌석과 커튼, SVG 팝콘 캐릭터, 화면 문구, 테스트와 영상 자막 제작에 OpenAI Codex를 사용했습니다. esbuild로 번들하고 Playwright로 Chrome을 조작해 Sharp와 FFmpeg로 무음 시연 영상을 편집했습니다. [Black Han Sans](https://github.com/zesstype/Black-Han-Sans)의 SIL Open Font License 원문은 배포본의 `type/LICENSE`에 들어 있습니다. 짝꿍문구는 독립 공모전 참가작입니다.
