@@ -320,6 +320,67 @@ nav{margin-top:4px}
  #help{padding-inline:5px}
  .logo{font-size:20px}
 }
+#health:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#fff2cd;border:1px solid currentColor;border-radius:12px;line-height:1.5}
+#health span{flex:1 1 235px}
+#retry{padding:8px 12px;text-decoration:underline;font-weight:800}
+#edits{clear:both;margin:4px 0;justify-content:start;color:var(--green);font-size:14px;gap:7px}
+#edits button{padding:3px 14px;background:var(--cream);border:1.5px dashed;border-radius:6px;min-width:56px;font-size:16px}
+#edits [aria-pressed=true]{background:var(--green);color:white;transform:rotate(-3deg);border-style:solid}
+#route{margin-top:10px;padding:9px 0 4px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;border-top:2px dashed #9c9e8e}
+#route b,#clue mark{background:var(--yellow);color:#732011;border:1px dashed;padding:3px 7px;transform:rotate(-3deg);display:inline-block;font-weight:800}
+#target{color:var(--green);font:21px var(--display)}
+#route #proof{grid-column:1/-1;margin-top:1px}
+#proof a{text-decoration:underline;min-height:28px}
+#write:has(#sealActions:not([hidden])) #edits{display:none}
+#write:has(#route:not([hidden])) .start{margin-top:3px}
+#sealActions{display:grid;grid-template-columns:1.65fr 1fr;gap:7px}
+#sealActions button{font-size:15px;padding:8px 4px}
+#previewHint{border:1.5px solid;border-radius:11px}
+.envelope #clue{color:var(--green);border:2px solid;padding:21px;box-shadow:3px 4px var(--ink);background:repeating-linear-gradient(#fffef7 0 33px,#d5e6de 33px 34px);line-height:34px}
+.envelope #reply:not(:empty){font-size:clamp(25px,7vw,34px)}
+#reel{margin-top:26px;text-align:center}
+#reel h2{font-size:24px}
+#frames{display:flex;list-style:none;gap:6px;padding:15px 7px;background:var(--ink);border-block:6px dashed var(--cream);margin:12px 0}
+#frames li{flex:1;min-width:0;display:grid;place-items:center;min-height:60px;padding:7px;background:#fff8eb;border-radius:4px;color:var(--green)}
+#frames li:last-child{background:var(--yellow)}
+#souvenir{width:100%}
+@media(prefers-reduced-motion:no-preference){
+ #route:not([hidden]) b,#clue mark{animation:imprint .27s ease-out}
+ @keyframes imprint{from{transform:scale(1.28) rotate(8deg);opacity:.2}}
+}
+@media(max-width:900px){
+ #edits{font-size:13px;margin:1px 0}
+ #edits button{font-size:15px;padding:4px 10px}
+ #write small{margin-top:10px}
+ #target{font-size:18px}
+ .envelope h1{font-size:34px;margin-top:15px}
+ .envelope #clue{margin:10px 0;padding:14px 18px;font-size:19px}
+ .envelope #reply{margin-top:14px}
+ #rulesNote{font-size:14px;margin:6px 0}
+ #reel{margin-top:20px}
+ #frames{padding:8px 6px}
+}
+@media(max-height:735px) and (max-width:900px){
+ #write:has(#edits:not([hidden])) label,#write:has(#edits:not([hidden])) #counter{display:none}
+ #edits{justify-content:center}
+ #setup{padding-top:6px}
+ .arrows{margin-top:5px}
+ #write{padding:6px 10px 9px}
+}
+@media(max-height:650px) and (max-width:900px){
+ .pitch h1{font-size:24px;line-height:1.02}
+ #mail{top:3px}
+ .cardSpace{padding-top:7px}
+ .cardSpace .card{padding-block:8px 10px}
+ #write{margin-top:6px}
+ #write .start{padding:7px 4px}
+ .modes{margin-top:4px}
+}
+#shareHint{grid-column:1/-1;color:var(--green);text-decoration:underline}
+#toDetective{font-weight:bold;text-decoration:underline}
+.byline summary{padding-block:9px}
+@media(max-width:900px){#toDetective{display:block;padding:0;font-size:15px}}
+#clue mark{line-height:1.3}
 @media print{
  @page{size:A4;margin:10mm}
  body{background:white;color:black;font-size:12pt}

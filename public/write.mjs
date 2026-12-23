@@ -1,10 +1,12 @@
 import {inspect,variant} from '../src/note.mjs'
+import {categories} from '../src/api.mjs'
 import {chooseReply,readRelay,relayCard} from '../src/relay.mjs'
 import {diary} from './album.mjs'
+import {previousFrames,samples} from '../src/reel.mjs'
 const $=id=>document.getElementById(id)
 const {cards,theme,active,week}=JSON.parse($('deck').textContent)
 const params=new URLSearchParams(location.hash.slice(1))
-const relayHash=q=>q.has('ban')||q.has('depth')?q.toString():''
+const relayHash=q=>q.has('ban')||q.has('depth')||q.has('frames')?q.toString():''
 window.addEventListener('hashchange',()=>{
  const next=new URLSearchParams(location.hash.slice(1))
  if(relayHash(params)!==relayHash(next))location.reload()
@@ -14,6 +16,43 @@ const valid=incoming&&(!incoming.word||params.get('w')===week)
 export const relay=valid?incoming:{word:'',depth:1}
 const focus=()=>$('focus')?.getAttribute('aria-pressed')==='true'
 const current=()=>relayCard(variant(cards[active],focus()),relay.word)
+const frames=previousFrames(params,cards,active,relay.depth)
+function showEdits(){
+ const choices=relay.depth===99?[]:samples(current(),cards,active)
+ const panel=$('edits')
+ panel.hidden=!choices.length
+ panel.replaceChildren(choices.length===2?'힌트 예시 골라보기':'예시로 시작하기')
+ for(const {word,text} of choices){
+   const button=document.createElement('button')
+   button.type='button'
+   button.textContent=word
+   button.onclick=()=>{
+     $('hint').value=text
+     $('hint').oninput()
+     $('write').querySelector('.start').scrollIntoView({block:'nearest'})
+   }
+   button.dataset.sample=text
+   panel.append(button)
+ }
+}
+function showRoute(text){
+ const next=relay.depth<99&&inspect(current(),text).ok&&chooseReply(cards,active,text)
+ $('route').hidden=!next
+ if(!next)return
+ const dest=cards[next.index]
+ const match=dest.echoes.find(e=>e.word===next.word)
+ $('cut').textContent=next.word+' 금지'
+ $('target').textContent='다음 쪽지  →  '+dest.name
+ $('proof').replaceChildren()
+ if(match){
+   const source=document.createElement('a')
+   source.href='https://www.genrank.com/ko-kr/c/'+categories[theme][1]
+   source.target='_blank'
+   source.rel='noopener noreferrer'
+   source.textContent='GenRank.com · '+week+' 주 · 관련 답변 '+match.count+'/'+dest.total+'개 ↗'
+   $('proof').append(source)
+ }else $('proof').textContent='다른 카드와 겹친 연관어가 없어 힌트에서 골랐어요.'
+}
 let link=''
 if(!valid){
  $('pitchLine').textContent='유효한 답장 링크가 아니어서 일반 쪽지로 열었어요.'
@@ -52,6 +91,7 @@ $('write').onsubmit=e=>{
  if(relay.word){
    q.set('ban',relay.word)
    q.set('depth',relay.depth)
+   if(frames.length)q.set('frames',frames.join(','))
  }
  url.hash=q.toString()
  link=url.href
@@ -62,13 +102,32 @@ $('nextStep').onclick=()=>$('todayButton').click()
 $('hint').oninput=()=>{
  $('manual').hidden=$('sealActions').hidden=$('nextStep').hidden=true
  const line=$('hint').value
+ showRoute(line.trim())
+ const choices=[...$('edits').querySelectorAll('button')]
+ // Never overwrite a player's own draft with a preset.
+ const custom=line.trim()&&!choices.some(b=>b.dataset.sample===line)
+ $('edits').hidden=!choices.length||Boolean(custom)
+ for(const b of choices)b.setAttribute('aria-pressed',line===b.dataset.sample)
  const {hits}=inspect(current(),line)
  $('counter').textContent=line.length+' / 80'
  $('notice').textContent=hits.length?'바꿀 말 · '+hits.join(' · '):''
  $('carry').classList.toggle('caught',hits.includes(relay.word))
  ;[...$('words').children].forEach(el=>el.classList.toggle('caught',hits.includes(el.textContent)))
 }
+showEdits()
+for(const button of document.querySelectorAll('.modes button'))button.addEventListener('click',()=>queueMicrotask(showEdits))
 $('previewHint').onclick=()=>location.assign(link)
+if(navigator.share){
+ const share=document.createElement('button')
+ share.type='button'
+ share.id='shareHint'
+ share.textContent='다른 앱으로 보내기'
+ share.onclick=async()=>{
+   try{await navigator.share({title:'짝꿍문구',text:'한 줄만 보고 맞힐 수 있어?',url:link})}
+   catch(error){if(error.name!=='AbortError')$('notice').textContent='공유가 열리지 않아요. 링크를 복사해 주세요.'}
+ }
+ $('sealActions').append(share)
+}
 $('copyHint').onclick=async()=>{
  if(location.protocol==='file:'){$('notice').textContent='공개 사이트에서 링크를 만들어 주세요.';return}
  try{

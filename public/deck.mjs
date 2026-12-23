@@ -2,8 +2,10 @@ import {deal} from '../src/deck.mjs'
 import {clean,variant} from '../src/note.mjs'
 import {relay} from './write.mjs'
 import {monitor} from './health.mjs'
+import {mountDetective} from './detective.mjs'
 const $=id=>document.getElementById(id)
 const {cards,theme,week,active}=JSON.parse($('deck').textContent)
+mountDetective({cards,theme,week})
 let card=cards[active]
 const key='word-match-'+theme
 let saved,queue,team,perTeam,results,stop,until,current
@@ -33,7 +35,7 @@ if(card.focus){
    $('focus').setAttribute('aria-pressed',focus)
    $('modeLabel').textContent=focus?'구별':'기본'
    $('switchMode').textContent=(focus?'기본':'구별')+' 조합으로 쪽지 쓰기 ↑'
-   $('sourceLine').textContent='GenRank.com · 다른 답변과 겹침 '+card.other+' / '+card.otherTotal+' ↘'
+   $('sourceLine').textContent='GenRank.com · '+week+' 주 · 다른 답변과 겹침 '+card.other+' / '+card.otherTotal+' ↘'
    buttons.forEach((b,i)=>{
      const t=card.terms[i]
      b.textContent=t.word+' · '+t.count+'건'

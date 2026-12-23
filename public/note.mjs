@@ -2,6 +2,8 @@ import {clean,readNote,cardFile} from '../src/note.mjs'
 import {chooseReply} from '../src/relay.mjs'
 import {todaysNote} from '../src/inbox.mjs'
 import {koreaDay} from '../src/letters.mjs'
+import {previousFrames} from '../src/reel.mjs'
+import {downloadTicket} from './ticket.mjs'
 const $=id=>document.getElementById(id)
 const decks=JSON.parse($('sets').textContent)
 const today=()=>koreaDay(Date.now())
@@ -14,6 +16,9 @@ function openNote(){
  $('guess').reset()
  $('guess').hidden=true
  $('passOn').hidden=true
+ $('reel').hidden=true
+ $('ticketError').textContent=''
+ $('frames').replaceChildren()
  $('continue').removeAttribute('href')
  $('back').href='index.html'
  $('back').className='start'
@@ -40,15 +45,36 @@ function openNote(){
    $('reply').textContent=(correct?tries+'번 만에 정답! ':'정답은 ')+card.name
    $('rulesNote').textContent=card.terms.map(t=>t.word).join(' · ')+' 중 하나 이상이 관련 AI 답변 '+card.total+'개 중 '+card.covered+'개에 나왔어요.'+(relay.word?' 지난 힌트에서 받은 금지어는 ‘'+relay.word+'’였어요.':'')
    $('back').href=cardFile(theme,0)
+   if(!correct)return
+   const prior=previousFrames(new URLSearchParams(location.hash.slice(1)),decks[theme].cards,index,relay.depth)
+   const frames=[...prior,index]
+   const titles=frames.map(i=>decks[theme].cards[i].name)
+   $('reel').hidden=false
+   $('reelTitle').textContent=frames.length===3?'우리가 이은 세 컷':'기념표까지 '+(3-frames.length)+'번 더 맞혀요'
+   for(let i=0;i<3;i++){
+     const el=document.createElement('li')
+     el.textContent=titles[i]??'？'
+     $('frames').append(el)
+   }
+   $('souvenir').hidden=frames.length!==3
+   $('souvenir').onclick=()=>downloadTicket(titles,relay.depth,week,theme).catch(()=>{
+     $('ticketError').textContent='기념표를 저장할 수 없어요. 다시 시도해 주세요.'
+   })
    const next=correct&&relay.depth<99&&chooseReply(decks[theme].cards,index,text)
    if(!next)return
    const route=new URL(cardFile(theme,next.index),location.href)
-   route.hash=new URLSearchParams({ban:next.word,depth:relay.depth+1,w:week}).toString()
+   route.hash=new URLSearchParams({ban:next.word,depth:relay.depth+1,w:week,frames:frames.slice(-2).join(',')}).toString()
    $('continue').href=route.href
    $('inherited').textContent='‘'+next.word+'’'
+   const split=text.normalize('NFKC').split(next.word)
+   if(split.length>1){
+     const cut=document.createElement('mark')
+     cut.textContent=next.word
+     $('clue').replaceChildren(split.shift(),cut,split.join(next.word))
+   }
    const target=decks[theme].cards[next.index]
    const match=target.echoes.find(t=>t.word===next.word)
-   if(match)$('matchReason').textContent='다음 카드의 AI 답변 '+target.total+'개 중 '+match.count+'개에 이 표현이 나왔어요.'
+   $('matchReason').textContent='다음 문제는 ‘'+target.name+'’'+(match?' · 관련 AI 답변 '+target.total+'개 중 '+match.count+'개에 이 표현이 나왔어요.':'')
    $('leg').textContent=relay.depth+' → '+(relay.depth+1)+'번째'
    $('passOn').hidden=false
    $('back').textContent='일반 쪽지 새로 쓰기'

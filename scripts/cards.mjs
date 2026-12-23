@@ -4,16 +4,24 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {createDeck,themes} from '../src/deck.mjs'
 import {categories} from '../src/api.mjs'
 import {mascot} from './art.mjs'
+import {questionStats,esc} from './search.mjs'
 const slugs={
  film:['korean-films-all-time-ko','korean-movies-internationally-acclaimed-ko','film-korean-best-general',...[2,3,4,5,6].map(i=>'film-korean-best-general-'+i)],
  play:['board-games-families-kids-ko','baby-boardgames-best-general','baby-boardgames-best-toddler-boardgames-2','baby-boardgames-best-toddler-boardgames','board-games-offer-value-price-ko','baby-boardgames-transactional-toddler-boardgames','baby-boardgames-best-memory-games','baby-boardgames-best-educational-games']
 }
 export async function makeDeck(theme,week,key){
- const path='.cache/cards-v5-'+theme+'-'+week+'.json'
+ const path='.cache/cards-v6-'+theme+'-'+week+'.json'
  const saved=await readFile(path,'utf8').then(JSON.parse).catch(()=>null)
- if(saved?.cards?.length&&saved.week===week)return saved
+ if(saved?.cards?.length&&saved.week===week&&saved.questions?.length===slugs[theme].length)return saved
+ const previous=await readFile('.cache/word-'+categories[theme][1]+'.json','utf8').then(JSON.parse).catch(()=>null)
  const questions=[]
  for(const slug of slugs[theme]){
+   const cached=Array.isArray(previous)&&previous.find(q=>q?.slug===slug&&q.week===week)
+   if(typeof cached?.text==='string'&&cached.text.trim()&&Array.isArray(cached.responses)&&cached.responses.length&&
+     cached.responses.every(row=>Array.isArray(row?.names)&&row.names.length&&typeof row.body==='string'&&row.body)){
+     questions.push(cached)
+     continue
+   }
    const res=await fetch('https://www.genrank.com/api/v2/questions/'+slug+'/results?language=ko&week='+week,{headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(12000)})
    if(!res.ok)throw Error('금지어 질문 응답 오류 '+res.status)
    const raw=await res.json()
@@ -24,12 +32,13 @@ export async function makeDeck(theme,week,key){
  }
  const cards=createDeck(theme,questions)
  if(cards.length<4)throw Error('카드에 쓸 근거 부족')
- const data={theme,week,cards,count:questions.reduce((n,q)=>n+q.responses.length,0),cases:mysteries(themes[theme].pool,questions)}
+ const data={theme,week,cards,count:questions.reduce((n,q)=>n+q.responses.length,0),cases:mysteries(themes[theme].pool,questions),
+   questions:questionStats(cards,questions)}
  await writeFile(path,JSON.stringify(data))
  return data
 }
 const site='https://www.genrank.com/ko-kr/'
-export function cardPage({week,cards,theme,count},origin,active,roster,hasMail){
+export function cardPage({week,cards,theme,count,questions},origin,active,roster,hasMail){
  const label=themes[theme].label
  const filename=i=>i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'
  const url=origin+'/'+(theme==='film'&&!active?'':filename(active))
@@ -47,14 +56,18 @@ export function cardPage({week,cards,theme,count},origin,active,roster,hasMail){
  <main><div id="setup"><section class="pitch">
  <div class="badge">금지어 쪽지</div>
  ${hasMail?'<a id="mail" href="note.html#today">오늘 온 쪽지 풀기</a>':''}
- <h1 id="headline">이 세 단어 없이<br><em>친구가 맞힐까?</em></h1>
- <p id="pitchLine">내 힌트 속 한 단어가 친구 답장의 금지어가 돼요.</p>
+ <h1 id="headline">내가 쓴 힌트가<br><em>친구의 금지어!</em></h1>
+ <p id="pitchLine">단톡방이 조용할 때, 세 단어를 피해 한 줄만 보내요.</p>
  <nav><a href="index.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a></nav>
- <form id="write"><label for="hint">정답과 금지어를 피해 한 줄</label><span id="counter">0 / 80</span><input id="hint" maxlength="80" required placeholder="친구에게 줄 힌트 6자 이상"><button class="start">쪽지 봉인하기 →</button>
+ <form id="write"><label for="hint">정답과 금지어를 피해 한 줄</label><span id="counter">0 / 80</span>
+ <div id="edits" hidden></div>
+ <input id="hint" aria-label="정답과 금지어를 피해 한 줄" maxlength="80" required placeholder="친구에게 줄 힌트 6자 이상" autocomplete="off">
+ <section id="route" aria-live="polite" hidden><b id="cut"></b><span id="target"></span><small id="proof"></small></section>
+ <button class="start">쪽지 봉인하기 →</button>
  <output id="notice" role="status"></output><div id="sealActions" hidden><button type="button" class="ink" id="copyHint">친구에게 낼 링크 복사</button><button type="button" id="previewHint">미리 풀기</button></div>
  <input id="manual" readonly aria-label="복사할 주소" hidden>
  <button id="nextStep" type="button" hidden></button>
- <small>힌트는 링크에 담겨요. 개인정보는 빼 주세요.</small></form>
+ <small>링크에 힌트와 앞 두 카드 번호가 담겨요. 개인정보는 빼 주세요.</small></form>
  <div id="album"><span id="progress"></span><a id="nextBlank" href="${filename(active)}">다음 쪽지 →</a></div>
  <div class="teamRow"><button id="begin" class="start">모임에서 60초 팀 대결</button><button id="paper">A4 인쇄</button></div>
  <button id="retryMiss" hidden></button><p id="saved"></p>
@@ -67,7 +80,7 @@ export function cardPage({week,cards,theme,count},origin,active,roster,hasMail){
  <div class="stamp">${mascot(theme==='film'?0:4)}</div></div>
  <div class="arrows"><a href="${filename((active+cards.length-1)%cards.length)}" aria-label="이전 카드">←</a>${active+1} / ${cards.length}장<a href="${filename((active+1)%cards.length)}" aria-label="다음 카드">→</a></div>
  ${card.focus?'<div class="modes" role="group" aria-label="쪽지 금지어 조합"><button aria-pressed="true" id="regular">기본 조합</button><button aria-pressed="false" id="focus">구별 조합</button></div>':''}
- <a href="#lab" id="sourceLine">GenRank.com · AI 답변 ${card.total}개 중 ${card.covered}개에 등장 ↘</a></section>
+ <a href="#lab" id="sourceLine">GenRank.com · ${week} 주 · AI 답변 ${card.covered}/${card.total}개 ↘</a></section>
  <a class="jump" href="#lab"><span>GenRank.com · </span>${discovery?(theme==='film'?'질문이 달라져도 이 단어가 통할까?':'다른 게임과 덜 겹치는 조합은?'):'금지어 실험실'} ↓</a></div></div>
  <section id="mission" tabindex="-1">
  <div class="dailyTasks"><h2>오늘의 두 장 <small id="pairCount"></small></h2>
@@ -83,7 +96,12 @@ export function cardPage({week,cards,theme,count},origin,active,roster,hasMail){
  <template id="stampArt">${Array.from({length:7},(_,i)=>mascot(i)).join('')}</template>
  </section>
  <section id="lab">
- <div class="byline"><a href="${site}c/${categories[theme][1]}">출처: GenRank.com · ${label} ↗</a> · ${week} 시작 주</div>
+ <div class="byline"><a href="${site}c/${categories[theme][1]}">출처: GenRank.com · ${label} ↗</a> · ${week} 시작 주
+ <button id="toDetective" type="button" hidden>금지어 탐정 풀기 ↓</button>
+ <details><summary>${card.name} · 질문별 금지어 비교하기</summary>
+ ${questions.filter(q=>card.sources.includes(q.slug)).map(q=>'<div><a href="question-'+q.slug+'.html">'+esc(q.text)+' →</a></div>').join('')}
+${questions.filter(q=>q.example?.i===active&&!card.sources.includes(q.slug)).map(q=>'<div><a href="question-'+q.slug+'.html">이름 없이도 걸리는 질문 · '+esc(q.text)+' →</a></div>').join('')}
+ <a href="category-${theme}.html">${label} 전체 금지어 모음 →</a></details></div>
  ${discovery}
  ${comparison(card)}
  <div class="explore"><small>금지어 실험실 · ${week} 시작 주</small>
@@ -104,6 +122,7 @@ export function cardPage({week,cards,theme,count},origin,active,roster,hasMail){
  </main>
  <dialog id="rules"><h2>친구에게 쪽지 보내기</h2><p>정답과 세 금지어를 피해 힌트를 여섯 글자 이상 쓰세요. 쪽지를 봉인한 뒤 링크를 복사해 보내면 친구는 힌트만 보고 맞혀요. 링크에 힌트가 담기니 개인정보는 쓰지 마세요.</p>
  <h2>답장 릴레이</h2><p>정답을 맞히면 힌트 속 한글 2~4글자가 다음 금지어가 돼요. 다른 카드의 후보 단어와 겹치면 관련 AI 답변에서 그 표현이 나온 비율이 가장 높은 카드를 골라요. 겹치는 말이 없으면 다음 카드에 쓸 수 있는 표현을 넘겨요. 쓸 표현이 없거나 99번째면 새 쪽지를 시작하세요.</p>
+ <h2>셋을 이으면 기념표 한 장</h2><p>답장 링크에는 직전에 맞힌 카드 번호를 두 개까지 남겨요. 세 번 이어 맞히면 최근 세 제목이 찍힌 기념표를 저장할 수 있어요. 이전 사람의 힌트 문장은 남지 않아요.</p>
  <h2>혼자서도 매일 한 판</h2><p>문구점에서 온 쪽지의 영화 제목을 맞히고 답장을 써 보세요. 오늘 지정된 영화와 보드게임 쪽지를 한 장씩 봉인하면 우표를 받아요. 한국 시각 자정에 새 카드가 열려요.</p>
  <h2>60초 팀 대결</h2><p>설명자 한 명만 화면을 보세요. 정답이나 금지어를 말하면 금지어, 친구가 맞히면 정답, 모르면 넘기기를 눌러요. 정답만 1점이에요.</p>
  <p>팀마다 같은 수의 카드를 받아요. 홀수로 남은 한 장은 쉬고, 다 쓴 팀은 일찍 끝나요. 대결과 A4 인쇄에는 기본 조합을 써요.</p><p>날짜 도장, 봉인한 카드 이름과 대결 기록은 이 기기에 남아요.</p><button class="start" id="close">알겠어요</button></dialog>

@@ -54,6 +54,11 @@ try {
    }
    const first=await mobileShot()
    const deck=JSON.parse(await page.textContent('#deck'))
+   const pick=word=>page.locator('#edits').getByRole('button',{name:word,exact:true}).click()
+   await pick('경찰')
+   const police=await mobileShot()
+   await pick('형사')
+   await frame('단톡방에 던진 한 줄. ‘경찰’이면 곡성, ‘형사’면 극한직업이 따라와요',5,null,[first,police,await mobileShot()])
    await page.fill('#hint','박찬욱의 바닷가 이야기')
    const blocked=await mobileShot()
    await page.fill('#hint','바닷가의 안개 속에서 형사가 찾는 여자')
@@ -72,6 +77,22 @@ try {
    await page.fill('#hint','닭을 튀기며 범인을 기다리는 사람들')
    await page.click('#write .start')
    await frame('극한직업 답변 11개 중 3개에 나온 ‘형사’도 피해 답장해요',4.3,null,[received,blockedReply,await mobileShot()])
+   await page.click('#previewHint')
+   await page.fill('#answer','극한직업')
+   await page.click('#guess .ink')
+   const second=await mobileShot()
+   await page.click('#continue')
+   await page.fill('#hint','비 오는 밤의 사건을 쫓던 두 남자')
+   await page.click('#write .start')
+   await page.click('#previewHint')
+   await page.fill('#answer','살인의 추억')
+   await page.click('#guess .ink')
+   await page.locator('#souvenir').scrollIntoViewIfNeeded()
+   const ticket=page.waitForEvent('download')
+   await page.click('#souvenir')
+   const poster=await sharp(await (await ticket).path()).resize(390,844,{fit:'contain',background:'#005644'}).png().toBuffer()
+   await frame('형사에서 범인으로. 세 번 맞히면 우리가 이은 영화가 한 장의 기념표로 남아요',4.5,null,[second,await mobileShot(),poster])
+   await page.goto(base)
    await page.click('#mail')
    const inbox=await mobileShot()
    await page.getByRole('button',{name:'극한직업',exact:true}).click()
@@ -91,6 +112,21 @@ try {
    await page.click('#write .start')
    await page.click('#nextStep')
    await frame('오늘의 영화와 보드게임을 봉인하면 우표 한 장이 생겨요',4.2,null,[tasks,half,await mobileShot()])
+   await page.goto(base+'/games.html')
+   const detective=page.locator('#detective')
+   const atTop=el=>el.scrollIntoView({block:'start'})
+   await detective.evaluate(atTop)
+   const challenge=await mobileShot()
+   await detective.getByRole('button',{name:'7개',exact:true}).click()
+   await detective.evaluate(atTop)
+   const solvedCase=await mobileShot()
+   await page.goto(base+'/question-baby-boardgames-best-memory-games.html')
+   await frame('딕싯 금지어에 걸린 답변 44개. 정작 딕싯이 이름 목록에 있는 건 7개뿐',5,null,[challenge,solvedCase,await mobileShot()])
+   const example=await mobileShot()
+   await page.click('.slip a')
+   const compact=await mobileShot()
+   await page.fill('#hint','토큰을 모아 귀족을 만나는 놀이')
+   await frame('스플렌더 표시 없이 걸린 답변 6개를 0개로. 그 조합으로 바로 출제해요',4.8,null,[example,compact,await mobileShot()])
    await page.goto(base)
    await page.click('.jump')
    const analysis=await mobileShot()
@@ -135,23 +171,11 @@ try {
  await browser.close()
  server.close()
 }
-const rate=44100
-const pcm=Buffer.alloc(Math.ceil(frames.reduce((a,b)=>a+b,0)*rate)*2)
-let t=0
-for(const [index,seconds] of frames.entries()){
- const frequency=[392,494,523,659,523,784,659,880,494,988,784,523][index%12]
- for(let i=0;i<rate*.4;i++){
-   const x=i/rate,env=Math.min(1,x*120)*Math.exp(-12*x)
-   const f=2*Math.PI*x*frequency
-   pcm.writeInt16LE(Math.round(6800*env*(Math.sin(f)+.2*Math.sin(2*f))),2*(Math.round(t*rate)+i))
- }
- t+=seconds
-}
-await writeFile('showcase/tones.pcm',pcm)
+const t=frames.reduce((a,b)=>a+b,0)
 await writeFile('showcase/frames.txt',frames.map((n,i)=>"file 'f"+i+".png'\nduration "+n).join('\n')+"\nfile 'f"+(frames.length-1)+".png'\n")
 const run=spawnSync('ffmpeg',['-loglevel','error','-y','-f','concat','-i','showcase/frames.txt',
- '-f','s16le','-ar',String(rate),'-ac','1','-i','showcase/tones.pcm','-vf','fps=25,format=yuv420p',
- '-c:v','libx264','-crf','16','-c:a','aac','-movflags','+faststart','-shortest',
+ '-an','-vf','fps=25,format=yuv420p',
+ '-c:v','libx264','-crf','16','-movflags','+faststart',
  practice?'showcase/practice.mp4':'showcase/demo.mp4'],{stdio:'inherit'})
 if(run.status!==0)throw Error('ffmpeg 인코딩 실패')
 console.log('영상 생성 완료',t,'초')

@@ -12,6 +12,7 @@ import {loadOrders} from './orders.mjs'
 import {makeDeck,cardPage} from './cards.mjs'
 import {caseList,caseFile,puzzle} from './cases.mjs'
 import {lunchPage,snack} from './lunch-page.mjs'
+import {publishSearch} from './search.mjs'
 
 const practice=process.argv.includes('--practice')
 const local=process.argv.includes('--live')
@@ -74,12 +75,14 @@ async function build(){
    await copyFile('public/lunch.css',out+'/lunch.css')
    await writeFile(out+'/lunch.html',lunchPage(orders,origin))
    await bundle({entryPoints:['public/deck.mjs'],outfile:out+'/deck.js',bundle:true,format:'iife',target:'es2020'})
-   await copyFile('public/cards.css',out+'/cards.css')
+   await writeFile(out+'/cards.css',(await readFile('public/cards.css','utf8'))+'\n'+(await readFile('public/detective.css','utf8')))
+   await copyFile('public/search.css',out+'/search.css')
    const sets={}
    for(const theme of ['film','play'])sets[theme]=await makeDeck(theme,packs.food.week,process.env.GENRANK_API_KEY)
    const roster=Object.fromEntries(Object.entries(sets).map(([theme,data])=>[theme,data.cards.map(c=>c.name)]))
    sets.film.inbox=inboxList(sets.film.cards)
    for(const [theme,deck] of Object.entries(sets)){
+     paths.push(...await publishSearch(deck,origin,out))
      for(const [i,card] of deck.cards.entries()){
        const name=theme+'-card-'+i
        const path=i?name+'.html':theme==='film'?'':'games.html'
@@ -114,14 +117,16 @@ async function build(){
    <section id="passOn" hidden><div class="passTitle">답장 릴레이 <span id="leg"></span></div>
    <p>힌트에서 받은 <strong id="inherited"></strong>까지 피해 새 문제를 내세요.</p>
    <div id="matchReason"></div><a id="continue" class="start">이 단어로 답장 쓰기 →</a>
-   <small>답장에는 위 단어와 새 힌트만 담겨요.</small></section>
+   <small>답장에는 새 힌트와 받은 단어, 직전 두 카드 번호가 담겨요.</small></section>
+   <section id="reel" hidden><h2 id="reelTitle"></h2><ol id="frames"></ol>
+   <button class="ink" id="souvenir" hidden>세 컷 기념표 저장</button><p id="ticketError" role="status"></p></section>
    <a href="index.html" class="start" id="back">나도 문제 내기 →</a>
    <p>출처: <a href="https://www.genrank.com/ko-kr/">GenRank.com ↗</a> · ${sets.film.week} 시작 주</p></main>
    <script type="application/json" id="sets">${JSON.stringify(sets).replaceAll('<','\\u003c')}</script><script src="note.js"></script></body></html>`)
  }
  if(!practice){
    const versions=new Map()
-   for(const asset of ['eraser.css','eraser.js','cards.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
+   for(const asset of ['eraser.css','eraser.js','cards.css','search.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
      versions.set(asset,createHash('sha256').update(await readFile(out+'/'+asset)).digest('hex').slice(0,12))
    }
    for(const path of paths){
