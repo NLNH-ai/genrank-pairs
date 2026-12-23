@@ -4,6 +4,7 @@ import {todaysNote} from '../src/inbox.mjs'
 import {koreaDay} from '../src/letters.mjs'
 import {previousFrames} from '../src/reel.mjs'
 import {downloadTicket} from './ticket.mjs'
+import {souvenir} from '../src/encore.mjs'
 const $=id=>document.getElementById(id)
 const decks=JSON.parse($('sets').textContent)
 const today=()=>koreaDay(Date.now())
@@ -18,6 +19,7 @@ function openNote(){
  $('passOn').hidden=true
  $('reel').hidden=true
  $('ticketError').textContent=''
+ document.getElementById('afterShow')?.remove()
  $('frames').replaceChildren()
  $('continue').removeAttribute('href')
  $('back').href='index.html'
@@ -57,6 +59,16 @@ function openNote(){
      $('frames').append(el)
    }
    $('souvenir').hidden=frames.length!==3
+   if(frames.length===3){
+     const record=souvenir(theme,titles,today())
+     if(record)try{
+       localStorage.setItem('reel-'+record.day%2,JSON.stringify(record))
+       const invite=document.createElement('small')
+       invite.id='afterShow'
+       invite.textContent='내일 여기서 가운데 제목을 맞혀요. 오늘의 마지막 세 제목은 이 기기에 남아요.'
+       $('souvenir').after(invite)
+     }catch{}
+   }
    $('souvenir').onclick=()=>downloadTicket(titles,relay.depth,week,theme).catch(()=>{
      $('ticketError').textContent='기념표를 저장할 수 없어요. 다시 시도해 주세요.'
    })

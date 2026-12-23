@@ -53,11 +53,11 @@ export function cardPage({week,cards,theme,count,questions},origin,active,roster
  <link rel="icon" href="flower.svg"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="cards.css"></head><body>
  <header><a class="logo" href="index.html">${mascot(2)}짝꿍문구</a><button id="help">놀이 방법</button><button class="ink" id="todayButton">오늘의 두 장</button></header>
  <div id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
- <main><div id="setup"><section class="pitch">
+ <main><section id="encore" hidden></section><div id="setup"><section class="pitch">
  <div class="badge">금지어 쪽지</div>
  ${hasMail?'<a id="mail" href="note.html#today">오늘 온 쪽지 풀기</a>':''}
  <h1 id="headline">내가 쓴 힌트가<br><em>친구의 금지어!</em></h1>
- <p id="pitchLine">단톡방이 조용할 때, 세 단어를 피해 한 줄만 보내요.</p>
+ <p id="pitchLine">${theme==='film'?'영화':'보드게임'} 모임 단톡방에서 셋을 이어 맞히면 기념표가 돼요.</p>
  <nav><a href="index.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a></nav>
  <form id="write"><label for="hint">정답과 금지어를 피해 한 줄</label><span id="counter">0 / 80</span>
  <div id="edits" hidden></div>
@@ -67,10 +67,7 @@ export function cardPage({week,cards,theme,count,questions},origin,active,roster
  <output id="notice" role="status"></output><div id="sealActions" hidden><button type="button" class="ink" id="copyHint">친구에게 낼 링크 복사</button><button type="button" id="previewHint">미리 풀기</button></div>
  <input id="manual" readonly aria-label="복사할 주소" hidden>
  <button id="nextStep" type="button" hidden></button>
- <small>링크에 힌트와 앞 두 카드 번호가 담겨요. 개인정보는 빼 주세요.</small></form>
- <div id="album"><span id="progress"></span><a id="nextBlank" href="${filename(active)}">다음 쪽지 →</a></div>
- <div class="teamRow"><button id="begin" class="start">모임에서 60초 팀 대결</button><button id="paper">A4 인쇄</button></div>
- <button id="retryMiss" hidden></button><p id="saved"></p>
+ <small>링크에는 힌트와 직전 두 카드 번호가 담겨요. 개인정보는 빼 주세요.</small></form>
  </section>
  <div class="postcard"><section class="cardSpace" id="cardSpace"><div class="card">
  <div class="label">설명할 말 <small>${active+1} / ${cards.length}장</small></div>
@@ -95,6 +92,10 @@ export function cardPage({week,cards,theme,count,questions},origin,active,roster
  <small id="storageTip">기록은 이 기기에 남아요. 한국 시각 자정마다 새 카드가 열려요.</small></div>
  <template id="stampArt">${Array.from({length:7},(_,i)=>mascot(i)).join('')}</template>
  </section>
+ <div class="otherModes">
+ <div id="album"><span id="progress"></span><a id="nextBlank" href="${filename(active)}">다음 쪽지 →</a></div>
+ <div class="teamRow"><button id="begin" class="start">모임에서 60초 팀 대결</button><button id="paper">A4 인쇄</button></div>
+ <button id="retryMiss" hidden></button><p id="saved"></p></div>
  <section id="lab">
  <div class="byline"><a href="${site}c/${categories[theme][1]}">출처: GenRank.com · ${label} ↗</a> · ${week} 시작 주
  <button id="toDetective" type="button" hidden>금지어 탐정 풀기 ↓</button>

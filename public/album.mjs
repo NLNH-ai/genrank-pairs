@@ -1,6 +1,7 @@
 import {cardFile,stamps} from '../src/note.mjs'
 import {koreaDay} from '../src/letters.mjs'
 import {dailyPair,mission} from '../src/daily.mjs'
+import {encore} from '../src/encore.mjs'
 
 const $=id=>document.getElementById(id)
 const {cards,theme,active,roster}=JSON.parse($('deck').textContent)
@@ -65,8 +66,44 @@ function drawWeek(week,progress){
  }))
 }
 
+function lastNight(day){
+ const box=$('encore')
+ box.hidden=true
+ if(active!==0||location.hash)return
+ try{
+   if(localStorage.getItem('reel-done')===String(day))return
+   const round=encore(JSON.parse(localStorage.getItem('reel-'+(day-1)%2)),roster,day)
+   if(!round)return
+   const heading=document.createElement('h2'),strip=document.createElement('p')
+   const choices=document.createElement('div'),feedback=document.createElement('span')
+   const [first,answer,last]=round.titles
+   heading.textContent='어제 두 번째로 맞힌 제목은?'
+   strip.textContent=first+'  /  ？  /  '+last
+   feedback.setAttribute('role','status')
+   for(const name of round.options){
+     const b=document.createElement('button')
+     b.textContent=name
+     b.onclick=()=>{
+       if(day!==dayNow()){diary();return}
+       if(name!==answer){b.disabled=true;feedback.textContent='다시 떠올려 봐요.';return}
+       strip.textContent=round.titles.join('  /  ')
+       feedback.textContent='맞았어요! 어제의 두 번째 카드로 새 판을 열어 보세요.'
+       const start=document.createElement('a')
+       start.href=cardFile(round.theme,roster[round.theme].indexOf(answer))+'#cardSpace'
+       start.textContent=answer+' 쪽지 쓰기 →'
+       choices.replaceChildren(start)
+       try{localStorage.setItem('reel-done',String(day))}catch{}
+     }
+     choices.append(b)
+   }
+   box.replaceChildren(heading,strip,choices,feedback)
+   box.hidden=false
+ }catch{}
+}
+
 export function diary(mark=false){
  const day=dayNow()
+ if(renderedDay!==day)lastNight(day)
  renderedDay=day
  if($('mail')){
    let solved=false

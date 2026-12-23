@@ -20,8 +20,11 @@ const frames=previousFrames(params,cards,active,relay.depth)
 function showEdits(){
  const choices=relay.depth===99?[]:samples(current(),cards,active)
  const panel=$('edits')
- panel.hidden=!choices.length
- panel.replaceChildren(choices.length===2?'힌트 예시 골라보기':'예시로 시작하기')
+ const draft=$('hint').value
+ panel.hidden=!choices.length||Boolean(draft.trim()&&!choices.some(c=>c.text===draft))
+ const lead=document.createElement('span')
+ lead.textContent=choices.length?choices[0].text.slice(0,-choices[0].word.length):''
+ panel.replaceChildren(lead)
  for(const {word,text} of choices){
    const button=document.createElement('button')
    button.type='button'
@@ -32,6 +35,7 @@ function showEdits(){
      $('write').querySelector('.start').scrollIntoView({block:'nearest'})
    }
    button.dataset.sample=text
+   button.setAttribute('aria-pressed',draft===text)
    panel.append(button)
  }
 }
