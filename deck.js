@@ -63,7 +63,7 @@
   // src/note.mjs
   var clean = (s) => s.normalize("NFKC").toLowerCase().replace(/[^가-힣a-z0-9]/g, "");
   function cardFile(theme4, index) {
-    return index ? theme4 + "-card-" + index + ".html" : theme4 === "film" ? "index.html" : "games.html";
+    return theme4 === "play" && index === 0 ? "games.html" : theme4 + "-card-" + index + ".html";
   }
   function inspect(card2, line) {
     const phrase = clean(line);

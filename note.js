@@ -50,7 +50,7 @@
   // src/note.mjs
   var clean = (s) => s.normalize("NFKC").toLowerCase().replace(/[^가-힣a-z0-9]/g, "");
   function cardFile(theme, index) {
-    return index ? theme + "-card-" + index + ".html" : theme === "film" ? "index.html" : "games.html";
+    return theme === "play" && index === 0 ? "games.html" : theme + "-card-" + index + ".html";
   }
   function inspect(card, line) {
     const phrase = clean(line);
@@ -449,7 +449,7 @@
     document.getElementById("afterShow")?.remove();
     $2("frames").replaceChildren();
     $2("continue").removeAttribute("href");
-    $2("back").href = "index.html";
+    $2("back").href = cardFile("film", 0);
     $2("back").className = "start";
     $2("back").textContent = "\uB098\uB3C4 \uBB38\uC81C \uB0B4\uAE30 \u2192";
     $2("topic").textContent = "\uC9DD\uAFCD\uBB38\uAD6C";
