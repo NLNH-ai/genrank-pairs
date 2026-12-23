@@ -33,33 +33,63 @@
   }
 
   // public/health.mjs
+  var empty = "\uCE21\uC815 \uC815\uBCF4\uAC00 \uBE44\uC5B4 \uC788\uC5B4\uC694";
+  var invalid = "\uCE21\uC815 \uC815\uBCF4\uC758 \uD615\uC2DD\uC744 \uD655\uC778\uD560 \uC218 \uC5C6\uC5B4\uC694";
+  function measurementMessage(body, week) {
+    if (!body.trim()) return empty;
+    let info;
+    try {
+      info = JSON.parse(body);
+    } catch {
+      return invalid;
+    }
+    if (!info?.count || !info.week) return empty;
+    if (!Number.isSafeInteger(info.count) || info.count < 1 || typeof info.week !== "string") return invalid;
+    if (info.week !== week) return "\uCE21\uC815 \uC8FC\uAC00 \uB2EC\uB77C\uC694. \uC774\uBC88 \uD310\uC744 \uB9C8\uCE58\uACE0 \uC0C8\uB85C\uACE0\uCE68\uD574 \uC8FC\uC138\uC694";
+    switch (info.status) {
+      case "ok":
+        return "";
+      case "empty":
+        return "GenRank \uC0C8 \uCE21\uC815 \uACB0\uACFC\uAC00 \uC5C6\uC5B4\uC694";
+      case "slow":
+        return "GenRank \uC751\uB2F5\uC774 \uB2A6\uC5B4 \uC774\uC804 \uD310\uC744 \uC5F4\uC5C8\uC5B4\uC694";
+      case "failed":
+        return "GenRank \uC790\uB8CC \uAC31\uC2E0\uC5D0 \uC2E4\uD328\uD588\uC5B4\uC694";
+      default:
+        return "\uCE21\uC815 \uC0C1\uD0DC\uB97C \uC54C \uC218 \uC5C6\uC5B4\uC694";
+    }
+  }
   function monitor(byId, date, week) {
+    if (location.protocol === "file:") return;
+    const panel = byId("health"), retry = byId("retry");
+    function show(message) {
+      panel.hidden = !message;
+      panel.querySelector("span").textContent = message ? message + " \xB7 " + date + " \uBB38\uC81C\uB85C \uACC4\uC18D\uD560 \uC218 \uC788\uC5B4\uC694." : "";
+    }
     async function checkMeasurement() {
-      const panel = byId("health"), retry = byId("retry");
-      const show = (message) => {
-        panel.hidden = !message;
-        panel.querySelector("span").textContent = message ? message + " \xB7 " + date + " \uBB38\uC81C\uB85C \uACC4\uC18D\uD560 \uC218 \uC788\uC5B4\uC694." : "";
-      };
+      if (retry.disabled) return;
+      window.removeEventListener("online", checkMeasurement);
       retry.disabled = true;
       const controller = new AbortController();
       const slow = setTimeout(() => show("\uCE21\uC815 \uC815\uBCF4 \uD655\uC778\uC774 \uB2A6\uC5B4\uC838\uC694"), 1500);
       const timeout = setTimeout(() => controller.abort(), 6500);
       try {
         const response = await fetch("measurement.txt", { cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw Error();
-        const info = await response.json();
-        const reason = { ok: "", empty: "GenRank \uC0C8 \uCE21\uC815 \uACB0\uACFC\uAC00 \uC5C6\uC5B4\uC694", slow: "GenRank \uC751\uB2F5\uC774 \uB2A6\uC5B4 \uC774\uC804 \uD310\uC744 \uC5F4\uC5C8\uC5B4\uC694", failed: "GenRank \uAC31\uC2E0\uC5D0 \uC2E4\uD328\uD588\uC5B4\uC694" };
-        show(!info?.count || !info.week ? "\uCE21\uC815 \uC815\uBCF4\uAC00 \uBE44\uC5B4 \uC788\uC5B4\uC694" : info.week !== week ? "\uB2E4\uB978 \uC8FC\uC758 \uBB38\uC81C\uC608\uC694. \uC0C8\uB85C\uACE0\uCE68\uD574 \uC8FC\uC138\uC694" : reason[info.status] ?? "\uCE21\uC815 \uC0C1\uD0DC\uB97C \uC54C \uC218 \uC5C6\uC5B4\uC694");
+        if (!response.ok) return show("\uCE21\uC815 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694 (HTTP " + response.status + ")");
+        show(measurementMessage(await response.text(), week));
       } catch {
-        show("\uCE21\uC815 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694");
+        if (navigator.onLine === false) show("\uC624\uD504\uB77C\uC778\uC774\uC5D0\uC694. \uC5F0\uACB0\uB418\uBA74 \uB2E4\uC2DC \uD655\uC778\uD574\uC694");
+        else if (controller.signal.aborted) show("\uCE21\uC815 \uC815\uBCF4 \uD655\uC778 \uC2DC\uAC04\uC774 \uCD08\uACFC\uB410\uC5B4\uC694");
+        else show("\uCE21\uC815 \uC815\uBCF4\uB97C \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694");
+        window.addEventListener("online", checkMeasurement, { once: true });
       } finally {
         clearTimeout(slow);
         clearTimeout(timeout);
         retry.disabled = false;
       }
     }
-    byId("retry").onclick = checkMeasurement;
-    if (location.protocol !== "file:") checkMeasurement();
+    retry.onclick = checkMeasurement;
+    return checkMeasurement();
   }
 
   // public/lunch.mjs
