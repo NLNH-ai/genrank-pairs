@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {lineup,score} from '../src/matinee.mjs'
+import {lineup,score,compare,challenge} from '../src/matinee.mjs'
 import {loadMatinee} from '../scripts/matinee.mjs'
 
 const published=JSON.parse(readFileSync('examples/matinee.json','utf8'))
@@ -11,6 +11,17 @@ const rows=Array.from({length:6},(_,i)=>family.items.filter(t=>t.mask&(1<<i)).ma
 const read=async()=>null
 const write=async()=>{}
 const offline=async()=>assert.fail('외부 호출 금지')
+
+test('a perfect single-week trio differs from the only three-week maximum',()=>{
+ const {prior}=JSON.parse(readFileSync('examples/rewind.json','utf8'))
+ const weeks=[{masks:family.items.map(i=>i.mask)},...prior]
+ assert.equal(compare(weeks,[3,5,7]).total,10)
+ assert.equal(compare(weeks,[0,1,2]).total,16)
+ assert.equal(compare(weeks,[0,1,7]).total,17)
+ assert.deepEqual(challenge(weeks),{best:17,winners:1})
+ assert.deepEqual(challenge([{masks:[0,1,2,4,4]}]),{best:3,winners:2})
+ assert.throws(()=>compare(weeks,[10]))
+})
 
 test('each answer is one seat, not every occurrence of a name',()=>{
  const select=(...ids)=>score(ids.map(i=>family.items[i]))

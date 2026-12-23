@@ -1,5 +1,6 @@
 import {mascot} from './art.mjs'
 import {categories} from '../src/api.mjs'
+import {cardFile} from '../src/note.mjs'
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const gen='https://www.genrank.com/ko-kr/'
 const letters=['A','B']
@@ -13,7 +14,7 @@ const fruit=`<svg viewBox="0 0 155 116" aria-hidden="true" stroke="#222920" stro
 export function caseList(sets){
  const cases=Object.values(sets).flatMap(({theme,cases,cards,week})=>cases.map(c=>{
    const i=cards.findIndex(card=>card.name===c.name)
-   return {...c,theme,week,card:i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'}
+   return {...c,theme,week,card:cardFile(theme,i)}
  }))
  return cases.sort((a,b)=>Number(b.name==='할리갈리')-Number(a.name==='할리갈리')||Number(b.name==='국제시장')-Number(a.name==='국제시장'))
 }
@@ -30,7 +31,7 @@ export function puzzle(cases,index,origin){
  <title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${link}">
  <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website"><meta property="og:url" content="${link}"><meta property="og:image" content="${origin}/case-${index}.png">
  <meta name="theme-color" content="#fff7e3"><link rel="icon" href="flower.svg"><link rel="stylesheet" href="type/400.css"><link rel="stylesheet" href="eraser.css"></head><body>
- <header><a href="${caseFile(0)}">${mascot(1)}질문 지우개</a><a href="index.html">금지어 쪽지 ↗</a></header>
+ <header><a href="${caseFile(0)}">${mascot(1)}질문 지우개</a><a href="${cardFile('film',0)}">금지어 쪽지 ↗</a></header>
  <div id="health" hidden><span role="status"></span><button id="retry">다시 확인</button></div>
  <main>
  <div class="casebook">
@@ -57,6 +58,6 @@ export function puzzle(cases,index,origin){
  <p>답변 본문 전체에서 같은 표현이 여러 번 나와도 한 번만 세요. 다른 대상을 설명하는 대목도 포함될 수 있어요. 일부러 차이가 큰 예를 고른 작은 표본이라 질문이 차이의 원인이라고 볼 수 없어요.</p></details>
  <section class="shelf"><h2>내 사건 수첩</h2><a id="daily" href="${next}">오늘의 사건 ↗</a><nav>${cases.map((item,i)=>`<a href="${caseFile(i)}" ${i===index?'aria-current="page"':''}>${item.name}</a>`).join('')}</nav>
  <small>첫 선택만 이 기기에 남겨요. 오늘의 사건은 한국 시각 자정에 바뀌어요.</small></section>
- </main><footer><a href="demo.mp4">시연 영상</a><a href="games.html">보드게임 쪽지</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
+ </main><footer><a href="index.html">빈자리 극장</a><a href="demo.mp4">시연 영상</a><a href="games.html">보드게임 쪽지</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
  <script type="application/json" id="case">${JSON.stringify({c,index}).replaceAll('<','\\u003c')}</script><script src="eraser.js"></script></body></html>`
 }

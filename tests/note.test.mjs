@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {inspect,stamps,readNote,cardFile} from '../src/note.mjs'
 const card={name:'헤어질 결심',terms:[{word:'박찬욱'}]}
 const data={film:{week:'week',cards:[card]}}
-test('daily and relay routes share the original home and card paths',()=>{
- assert.equal(cardFile('film',0),'index.html')
+test('daily and relay routes stay inside the chosen deck, including its first card',()=>{
+ assert.equal(cardFile('film',0),'film-card-0.html')
  assert.equal(cardFile('play',0),'games.html')
  assert.equal(cardFile('film',3),'film-card-3.html')
+ assert.equal(cardFile('play',1),'play-card-1.html')
 })
 test('a reply with an invalid or used bonus word cannot be opened',()=>{
  const base='#set=film&w=week&n=0&depth=2&ban=새벽&hint='

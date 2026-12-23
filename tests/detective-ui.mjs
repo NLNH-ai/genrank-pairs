@@ -14,7 +14,7 @@ try{
  page.setDefaultTimeout(5000)
  for(const width of [320,390,1280]){
    await page.setViewportSize({width,height:844})
-   for(const path of ['index.html','games.html']){
+   for(const path of ['film-card-0.html','games.html']){
      await page.goto(base+path)
      const {cards,theme}=JSON.parse(await page.textContent('#deck'))
      const box=page.locator('#detective')

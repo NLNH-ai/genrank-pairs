@@ -1,11 +1,11 @@
 import sharp from 'sharp'
 import {writeFile} from 'node:fs/promises'
 import {categories} from '../src/api.mjs'
+import {cardFile} from '../src/note.mjs'
 import {mascot} from './art.mjs'
 
 const site='https://www.genrank.com/ko-kr/'
 export const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const cardLink=(theme,i)=>i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'
 const words=variant=>variant.terms.map(t=>t.word).join(' · ')
 
 // Derive only counts per question. Never publish the original response bodies.
@@ -33,7 +33,7 @@ function highlight(deck,q){
  <div>기본　${words(c)} <b>${row.outside} / ${n}</b></div>
  <div>구별　${words(c.focus)} <b>${row.outside-row.drop} / ${n}</b></div>
  <p>이번 주 전체 질문에서 이 이름이 추출된 답변 ${c.total}개 중에는 두 조합 모두 ${c.covered}개에 걸려요.</p>
- <a href="${cardLink(deck.theme,row.i)}?mode=focus#cardSpace">${c.name} 구별 조합으로 쪽지 쓰기 →</a></section>`
+ <a href="${cardFile(deck.theme,row.i)}?mode=focus#cardSpace">${c.name} 구별 조합으로 쪽지 쓰기 →</a></section>`
 }
 
 function cover(label,heading,detail,week){
@@ -54,7 +54,7 @@ export function searchPages(deck,origin){
  const categoryName='category-'+theme
  const paper=q=>'question-'+q.slug
  const strongest=[...questions].sort((a,b)=>(b.example?.drop||0)-(a.example?.drop||0))[0]
- const list=(items)=>`<ul>${items.map(({i,hit,n})=>`<li><a href="${cardLink(theme,i)}"><strong>${cards[i].name}</strong><small>${words(cards[i])}</small><b>${hit} / ${n}　→</b></a></li>`).join('')}</ul>`
+ const list=(items)=>`<ul>${items.map(({i,hit,n})=>`<li><a href="${cardFile(theme,i)}"><strong>${cards[i].name}</strong><small>${words(cards[i])}</small><b>${hit} / ${n}　→</b></a></li>`).join('')}</ul>`
  const guide='<p>이름이 추출된 답변 중 기본 금지어가 하나라도 나온 개수예요. 답변 전체에서 찾아 다른 대상을 설명한 말도 포함될 수 있어요. 카드 이름을 눌러 친구에게 문제를 내 보세요.</p>'
  function entry(q){
    const name=q?paper(q):categoryName
@@ -80,7 +80,7 @@ export function searchPages(deck,origin){
    <h2>${q?'이 질문에 나온 카드':label+' 전체 카드'}</h2>
    ${q&&!q.items.length?'<p>이 질문의 응답에서 이번 주 카드 이름이 추출되지 않았어요.</p>':guide+list(q?q.items:cards.map((c,i)=>({i,n:c.total,hit:c.covered})))}
    <p>GenRank.com에서 정상 처리된 답변 중 이름과 본문이 모두 있는 것만 셌어요. 겹침 비교는 같은 주 자료에서 차이가 가장 큰 예를 골랐어요. 다른 주에도 같은 결과가 나온다는 뜻은 아니에요.</p>
-   <a href="${q?categoryName+'.html':cardLink(theme,0)}">${q?label+' 질문 전체 보기':'첫 쪽지 쓰기'} →</a></main></body></html>`
+   <a href="${q?categoryName+'.html':cardFile(theme,0)}">${q?label+' 질문 전체 보기':'첫 쪽지 쓰기'} →</a></main></body></html>`
    return {name,html,svg:cover(label,heading,detail,week)}
  }
  return [entry(),...questions.map(entry)]

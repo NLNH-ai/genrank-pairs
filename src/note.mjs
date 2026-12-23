@@ -1,7 +1,7 @@
 import {readRelay,relayCard} from './relay.mjs'
 export const clean=s=>s.normalize('NFKC').toLowerCase().replace(/[^가-힣a-z0-9]/g,'')
 export function cardFile(theme,index){
- return index?theme+'-card-'+index+'.html':theme==='film'?'index.html':'games.html'
+ return theme==='play'&&index===0?'games.html':theme+'-card-'+index+'.html'
 }
 export function inspect(card,line){
  const phrase=clean(line)

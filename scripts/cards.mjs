@@ -2,6 +2,7 @@ import {feature,comparison} from './insights.mjs'
 import {mysteries} from '../src/eraser.mjs'
 import {readFile,writeFile} from 'node:fs/promises'
 import {createDeck,themes} from '../src/deck.mjs'
+import {cardFile} from '../src/note.mjs'
 import {categories} from '../src/api.mjs'
 import {mascot} from './art.mjs'
 import {questionStats,esc} from './search.mjs'
@@ -40,8 +41,8 @@ export async function makeDeck(theme,week,key){
 const site='https://www.genrank.com/ko-kr/'
 export function cardPage({week,cards,theme,count,questions},origin,active,roster,hasMail){
  const label=themes[theme].label
- const filename=i=>i?theme+'-card-'+i+'.html':theme==='film'?'index.html':'games.html'
- const url=origin+'/'+(theme==='film'&&!active?'':filename(active))
+ const filename=i=>cardFile(theme,i)
+ const url=origin+'/'+filename(active)
  const card=cards[active]
  const discovery=feature(cards,filename,theme)
  const title='짝꿍문구 | '+label+' 금지어 쪽지 · '+card.name
@@ -58,7 +59,7 @@ export function cardPage({week,cards,theme,count,questions},origin,active,roster
  <h1 id="headline">내 힌트가<br><em>친구의 금지어!</em></h1>
  <p id="pitchLine">셋을 맞히고 둘이 ${theme==='film'?'볼 영화':'할 게임'} 하나를 정해요.</p>
  </div>
- <nav aria-label="출제 주제"><a href="index.html" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a>
+ <nav aria-label="출제 주제"><a href="${cardFile('film',0)}" ${theme==='film'?'aria-current="page"':''}>한국 영화</a><a href="games.html" ${theme==='play'?'aria-current="page"':''}>보드게임</a>
  ${hasMail?'<a id="mail" href="note.html#today">온 쪽지 풀기</a>':''}</nav>
  <form id="write"><label for="hint">정답과 금지어를 피해 한 줄</label><span id="counter">0 / 80</span>
  <div id="edits" hidden></div>
@@ -87,7 +88,7 @@ export function cardPage({week,cards,theme,count,questions},origin,active,roster
  <section id="mission" tabindex="-1">
  <div class="dailyTasks"><h2>오늘의 두 장 <small id="pairCount"></small></h2>
  <p id="pairTip">오늘의 영화와 보드게임을 한 장씩 봉인하면 우표를 받아요.</p>
- <a id="filmTask" class="task" href="index.html"><span>한국 영화</span><b></b><strong>→</strong></a>
+ <a id="filmTask" class="task" href="${cardFile('film',0)}"><span>한국 영화</span><b></b><strong>→</strong></a>
  <a id="playTask" class="task" href="games.html"><span>보드게임</span><b></b><strong>→</strong></a>
  </div>
  <div id="diary"><div class="bookHead"><strong>나의 우표첩</strong><span id="pairRun"></span></div>
@@ -133,7 +134,7 @@ ${questions.filter(q=>q.example?.i===active&&!card.sources.includes(q.slug)).map
  <h2>혼자서도 매일 한 판</h2><p>문구점에서 온 쪽지의 영화 제목을 맞히고 답장을 써 보세요. 오늘 지정된 영화와 보드게임 쪽지를 한 장씩 봉인하면 우표를 받아요. 한국 시각 자정에 새 카드가 열려요.</p>
  <h2>60초 팀 대결</h2><p>설명자 한 명만 화면을 보세요. 정답이나 금지어를 말하면 금지어, 친구가 맞히면 정답, 모르면 넘기기를 눌러요. 정답만 1점이에요.</p>
  <p>팀마다 같은 수의 카드를 받아요. 홀수로 남은 한 장은 쉬고, 다 쓴 팀은 일찍 끝나요. 대결과 A4 인쇄에는 기본 조합을 써요.</p><p>날짜 도장, 봉인한 카드 이름과 대결 기록은 이 기기에 남아요.</p><button class="start" id="close">알겠어요</button></dialog>
- <footer><a href="demo.mp4">시연 영상</a><a href="eraser.html">질문 지우개</a><a href="sticker.html">스티커 퍼즐</a><a href="lunch.html">점심 뽑기</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
+ <footer><a href="index.html">빈자리 극장</a><a href="demo.mp4">시연 영상</a><a href="eraser.html">질문 지우개</a><a href="sticker.html">스티커 퍼즐</a><a href="lunch.html">점심 뽑기</a><a href="https://github.com/NLNH-ai/genrank-pairs">GitHub</a></footer>
  <div id="sheet">${cards.map(c=>`<section><b>짝꿍문구 · ${label}</b><h2>${c.name}</h2><p>아래 세 단어를 말하지 마세요</p>${c.terms.map(t=>'<strong>× '+t.word+'</strong>').join('')}<small>출처: GenRank.com · ${week} 시작 주</small></section>`).join('')}</div>
  <script id="deck" type="application/json">${JSON.stringify({cards,theme,week,active,roster}).replaceAll('<','\\u003c')}</script><script src="deck.js"></script></body></html>`
 }

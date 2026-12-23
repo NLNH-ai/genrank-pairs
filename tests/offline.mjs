@@ -16,10 +16,14 @@ try{
    return r
  }
  const home=await (await get('/')).text()
- assert.match(home,/id="write"/)
- assert.match(home,/id="deck"/)
- assert.ok(home.includes(sets.film.cards[0].name))
+ assert.match(home,/id="bill"/)
+ assert.match(home,/빈자리 극장/)
  assert.doesNotMatch(home,/연습용 가상 데이터/)
+ const film=await (await get('/film-card-0.html')).text()
+ assert.match(film,/id="write"/)
+ assert.match(film,/id="deck"/)
+ assert.ok(film.includes(sets.film.cards[0].name))
+ assert.doesNotMatch(film,/연습용 가상 데이터/)
  const notes=await (await get('/note.html')).text()
  const playable=JSON.parse(notes.match(/<script type="application\/json" id="sets">(.+?)<\/script>/)[1])
  for(const theme of ['film','play'])assert.deepEqual(playable[theme].cards,sets[theme].cards)
@@ -35,7 +39,7 @@ try{
    }
  }
  for(const path of links)await (await get(path)).arrayBuffer()
- for(const path of ['/','/games.html','/lunch.html','/eraser.html','/sticker.html','/category-film.html','/category-play.html'])assert.ok(paths.has(path),path)
+ for(const path of ['/','/horror.html','/film-card-0.html','/games.html','/lunch.html','/eraser.html','/sticker.html','/category-film.html','/category-play.html'])assert.ok(paths.has(path),path)
  for(const path of ['/.env.local','/.cache/packs.json','/examples/published.json'])assert.equal((await fetch(base+path)).status,404)
  console.log(paths.size,'offline routes and',links.size,'linked files OK')
 }finally{server.close()}

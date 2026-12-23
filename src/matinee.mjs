@@ -18,6 +18,23 @@ function bits(mask){
  return count
 }
 
+// Each week is a separate six-answer sample. Never OR masks across weeks.
+export function compare(weeks,ids){
+ const rounds=weeks.map(({masks})=>score(ids.map(i=>({mask:masks[i]})).filter(t=>t.mask!==0)))
+ return {rounds,total:rounds.reduce((sum,r)=>sum+r.filled,0)}
+}
+
+export function challenge(weeks){
+ let best=0,winners=0
+ const n=weeks[0].masks.length
+ for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++){
+   const {total}=compare(weeks,[a,b,c])
+   if(total>best){best=total;winners=0}
+   if(total===best)winners++
+ }
+ return {best,winners}
+}
+
 // Count every unordered line-up of the stated size, including line-ups with
 // equal masks but different titles. Never materialize or ship the solution list.
 function audit(items,limit,track=[]){

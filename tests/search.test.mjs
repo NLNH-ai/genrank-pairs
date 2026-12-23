@@ -40,9 +40,11 @@ test('static pages cross-link real sources, cards and explicit measurement week 
    assert.doesNotMatch(html+svg,/<최고>|undefined|비공개|NaN/)
  }
  assert.match(pages[0].html,/question-first\.html/)
+ assert.match(pages[0].html,/href="film-card-0\.html">첫 쪽지 쓰기/)
+ assert.match(pages[0].html,/href="film-card-0\.html"><strong>명량/)
  assert.match(pages[0].html,/film-card-1\.html/)
  assert.match(pages[1].html,/genrank\.com\/ko-kr\/q\/first/)
- assert.match(pages[1].html,/index\.html\?mode=focus#cardSpace/)
+ assert.match(pages[1].html,/film-card-0\.html\?mode=focus#cardSpace/)
  assert.match(pages[1].html,/&lt;최고&gt; &amp; &quot;추천&quot;/)
  assert.match(pages[2].html,/카드 이름이 추출되지/)
  assert.doesNotMatch(pages[3].html,/헷갈리는 단서/)

@@ -26,7 +26,7 @@ try{
      await page.evaluate(()=>document.fonts.ready)
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+'px '+selector)
    }
-   await page.goto(base)
+   await page.goto(base+'film-card-0.html')
    for(const [word,candidates] of [['경찰',[titles[0],'곡성',titles[1]]],['형사',titles]]){
      await page.locator('#edits button').getByText(word,{exact:true}).click()
      await page.click('#quickPick')

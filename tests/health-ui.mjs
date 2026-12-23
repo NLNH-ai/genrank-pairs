@@ -22,7 +22,7 @@ try{
   }
   return route.continue()
  })
- await page.goto('http://127.0.0.1:'+server.address().port)
+ await page.goto('http://127.0.0.1:'+server.address().port+'/film-card-0.html')
  const hint='바닷가의 안개 속에서 형사가 찾는 여자'
  async function check(message,label){
   await page.locator('#health span').filter({hasText:message}).waitFor()

@@ -28,7 +28,7 @@ function openNote(){
  document.getElementById('afterShow')?.remove()
  $('frames').replaceChildren()
  $('continue').removeAttribute('href')
- $('back').href='index.html'
+ $('back').href=cardFile('film',0)
  $('back').className='start'
  $('back').textContent='나도 문제 내기 →'
  $('topic').textContent='짝꿍문구'

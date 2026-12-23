@@ -8,6 +8,7 @@ import {serve} from '../scripts/serve.mjs'
 const server=serve(process.argv.includes('--dist')?'dist':'live',0)
 await once(server,'listening')
 const base='http://127.0.0.1:'+server.address().port+'/'
+const film=base+'film-card-0.html'
 await mkdir('test-results',{recursive:true})
 const browser=await chromium.launch(process.platform==='win32'?{channel:'chrome'}:{})
 try{
@@ -22,7 +23,7 @@ try{
      if(width===390)await page.screenshot({path:'test-results/'+label+'.png'})
    }
    await page.clock.install({time:new Date('2026-12-23T23:50:00+09:00')})
-   await page.goto(base)
+   await page.goto(film)
    const sample=name=>page.locator('#edits').getByRole('button',{name,exact:true}).click()
    await sample('경찰')
    assert.match(await page.innerText('#target'),/곡성/)
@@ -62,7 +63,7 @@ try{
    const info=await sharp(await file.path()).metadata()
    assert.deepEqual([info.width,info.height,info.format],[900,1350,'png'])
    if(width===390)await file.saveAs('test-results/ticket.png')
-   await page.goto(base)
+   await page.goto(film)
    assert.equal(await page.isVisible('#encore'),false)
    await page.clock.fastForward(11*60000)
    await page.waitForSelector('#encore button')
@@ -73,7 +74,7 @@ try{
    await page.locator('#encore button').getByText('극한직업',{exact:true}).click()
    await page.click('#encore a')
    assert.equal(await page.innerText('.card h2'),'극한직업')
-   await page.goto(base)
+   await page.goto(film)
    assert.equal(await page.isVisible('#encore'),false)
    await page.goto(base+'question-baby-boardgames-best-memory-games.html')
    await check('question')

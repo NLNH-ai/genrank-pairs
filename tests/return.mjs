@@ -8,7 +8,7 @@ import {todaysNote} from '../src/inbox.mjs'
 import {mkdir} from 'node:fs/promises'
 const server=serve(process.argv.includes('--dist')?'dist':'live',0)
 await once(server,'listening')
-const base='http://127.0.0.1:'+server.address().port+'/'
+const film='http://127.0.0.1:'+server.address().port+'/film-card-0.html'
 const browser=await chromium.launch(process.platform==='win32'?{channel:'chrome'}:{})
 await mkdir('test-results',{recursive:true})
 try{
@@ -32,7 +32,7 @@ try{
    }
    const title=()=>page.innerText('#cardSpace h2')
    await page.clock.install({time:new Date('2026-12-22T23:55:00+09:00')})
-   await page.goto(base)
+   await page.goto(film)
    const {cards}=JSON.parse(await page.textContent('#deck'))
    const match=chooseReply(cards,0,line)
    assert.ok(cards[match.index].echoes.some(t=>t.word===match.word))
@@ -51,7 +51,7 @@ try{
    await page.click('#continue')
    await page.waitForSelector('#carry')
    assert.equal(await page.innerText('#extraWord'),chooseReply(deck.cards,starter.index,starter.text).word)
-   await page.goto(base)
+   await page.goto(film)
    assert.match(await page.innerText('#mail'),/복습/)
    await seal(line)
    await page.click('#previewHint')
@@ -98,7 +98,7 @@ try{
    await page.goto(firstURL)
    await page.click('#reveal')
    assert.equal(await page.isVisible('#passOn'),false)
-   await page.goto(base)
+   await page.goto(film)
    await page.click('#todayButton')
    await shot('daily')
    await page.click('#filmTask')

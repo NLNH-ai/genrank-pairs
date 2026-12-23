@@ -13,6 +13,9 @@ import {makeDeck,cardPage} from './cards.mjs'
 import {caseList,caseFile,puzzle} from './cases.mjs'
 import {lunchPage,snack} from './lunch-page.mjs'
 import {publishSearch} from './search.mjs'
+import {loadMatinee} from './matinee.mjs'
+import {loadRewind} from './rewind.mjs'
+import {theater,playbill,stageFile} from './theater.mjs'
 
 const practice=process.argv.includes('--practice')
 const offline=process.argv.includes('--offline')
@@ -92,7 +95,7 @@ async function build(){
      paths.push(...await publishSearch(deck,origin,out))
      for(const [i,card] of deck.cards.entries()){
        const name=theme+'-card-'+i
-       const path=i?name+'.html':theme==='film'?'':'games.html'
+       const path=i||theme==='film'?name+'.html':'games.html'
        paths.unshift(path)
        await writeFile(out+'/'+(path||'index.html'),cardPage(deck,origin,i,roster,sets.film.inbox.length>0))
        const graphic=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffd148"/><rect x="40" y="40" width="1120" height="550" rx="38" stroke="#102f32" stroke-width="6" fill="#fffdf3"/><g font-family="Malgun Gothic, sans-serif" font-weight="bold" fill="#102f32"><text x="100" y="153" font-size="42">짝꿍문구 · 금지어 쪽지</text><text x="95" y="308" font-size="84">${card.name}</text><text x="100" y="426" fill="#b93827" font-size="50">${card.terms.map(t=>t.word).join('  ×  ')}</text><text x="100" y="528" font-size="39">내 힌트 한 단어가 친구의 금지어가 돼요.</text></g><svg x="835" y="70" width="265" height="250">${mascot(theme==='film'?0:4)}</svg></svg>`
@@ -130,7 +133,7 @@ async function build(){
    <section id="passOn" hidden><div class="passTitle">다음 금지어 <strong id="inherited"></strong><span id="leg"></span></div>
    <div id="matchReason"></div><a id="continue" class="start">이 단어로 답장 쓰기 →</a>
    <small>답장에는 새 힌트와 받은 단어, 직전 두 카드 번호가 담겨요.</small></section>
-   <a href="index.html" class="start" id="back">나도 문제 내기 →</a>
+   <a href="film-card-0.html" class="start" id="back">나도 문제 내기 →</a>
    </section>
    <section id="ballot" hidden>
    <div class="noteHead"><b>짝꿍문구</b><button id="leavePlan">기념표로 돌아가기</button></div>
@@ -152,8 +155,22 @@ async function build(){
    <script type="application/json" id="sets">${JSON.stringify(sets).replaceAll('<','\\u003c')}</script><script src="note.js"></script></body></html>`)
  }
  if(!practice){
+   const week=packs.food.week,key=process.env.GENRANK_API_KEY
+   const pack=offline?JSON.parse(await readFile('examples/matinee.json','utf8')):await loadMatinee(week,key)
+   const family=pack.levels.find(l=>l.id==='family')
+   const rewind=!family?null:offline?JSON.parse(await readFile('examples/rewind.json','utf8')):await loadRewind(week,family,key)
+   if(pack.week!==week)throw Error('극장과 쪽지 측정 주가 달라요.')
+   await bundle({entryPoints:['public/stage.mjs'],outfile:out+'/stage.js',bundle:true,format:'iife',target:'es2020'})
+   const styles=await Promise.all(['stage','showtime'].map(name=>readFile('public/'+name+'.css','utf8')))
+   await writeFile(out+'/stage.css',styles.join('\n'))
+   for(const level of pack.levels){
+     const file=stageFile(pack,level)
+     paths.unshift(file)
+     await writeFile(out+'/'+(file||'index.html'),theater(pack,level,origin,level===family?rewind:null))
+     await sharp(Buffer.from(playbill(level))).png().toFile(out+'/stage-'+level.id+'.png')
+   }
    const versions=new Map()
-   for(const asset of ['eraser.css','eraser.js','cards.css','search.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
+   for(const asset of ['stage.css','stage.js','eraser.css','eraser.js','cards.css','search.css','deck.js','note.js','lunch.css','lunch.js','game.js','style.css']){
      versions.set(asset,createHash('sha256').update(await readFile(out+'/'+asset)).digest('hex').slice(0,12))
    }
    for(const path of paths){
@@ -163,8 +180,6 @@ async function build(){
        versions.has(name)?attr+'="'+name+'?v='+versions.get(name)+'"':tag))
    }
  }
- // Preserve links shared while the first movie card had its own address.
- if(!practice)await copyFile(out+'/index.html',out+'/film-card-0.html')
  await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(p=>'<url><loc>'+origin+'/'+p+'</loc></url>').join('')+'</urlset>')
  await writeFile(out+'/robots.txt',practice||local?'User-agent: *\nDisallow: /':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml')
  console.log(paths.length+' pages · '+out+' · '+packs.food.week)

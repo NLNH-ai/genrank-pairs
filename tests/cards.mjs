@@ -12,7 +12,7 @@ try{
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    page.setDefaultTimeout(4000)
-   await page.goto(base)
+   await page.goto(base+'film-card-0.html')
    await page.evaluate(()=>document.fonts.ready)
    const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await fits()
@@ -20,9 +20,11 @@ try{
    await shot('deck')
    assert.equal(await page.locator('#write').count(),1)
    assert.equal(await page.locator('#case').count(),0)
+   assert.equal(await page.getAttribute('header .logo','href'),'index.html')
+   assert.equal(await page.innerText('footer a[href="index.html"]'),'빈자리 극장')
    await page.locator('footer a[href="eraser.html"]').click()
    assert.equal(await page.locator('[data-pick]').count(),2)
-   await page.locator('header a[href="index.html"]').click()
+   await page.locator('header a[href="film-card-0.html"]').click()
    assert.equal(await page.locator('#write').count(),1)
    await page.click('.jump')
    await shot('analysis')
@@ -100,7 +102,7 @@ try{
  const small=await browser.newPage()
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932]]){
    await small.setViewportSize({width,height})
-   for(const path of ['index.html','games.html']){
+   for(const path of ['film-card-0.html','games.html']){
      await small.goto(base+path)
      const {theme,cards}=JSON.parse(await small.textContent('#deck'))
      for(let i=0;i<cards.length;i++){
