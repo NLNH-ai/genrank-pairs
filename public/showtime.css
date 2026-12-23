@@ -3,44 +3,58 @@
   --red: #bc3b30;
   --teal: #236661;
   --butter: #ffd56b;
+  --cream: #fff9e8;
   position: fixed;
   inset: 0;
   margin: auto;
   padding: 0;
-  width: min(430px, calc(100% - 24px));
+  width: min(430px, calc(100% - 20px));
   max-width: none;
-  max-height: 92vh;
-  max-height: 92dvh;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - max(32px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 12px));
   overflow: auto;
   overscroll-behavior: contain;
   color: var(--ink);
-  background: #fff9e8;
+  background: var(--cream);
   text-align: center;
   line-height: 1.45;
   word-break: keep-all;
   overflow-wrap: anywhere;
   border: 2px solid var(--ink);
   border-radius: 20px;
-  box-shadow: 0 6px var(--ink);
+  box-shadow: 0 5px var(--ink), 0 24px 80px #09152a66;
 }
-#showtime::backdrop { background: #0a182fbb }
+#showtime::backdrop { background: #0a182fc9 }
 #showtime header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   width: 100%;
   margin: 0;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 8px 5px 20px;
-  color: #fff9e8;
+  padding: 2px 4px 2px 16px;
+  color: var(--cream);
   background: var(--ink);
   font-size: 16px;
+}
+#showtime header strong { display: flex; align-items: center; gap: 10px }
+#showtime header strong::before {
+  content: '';
+  width: 20px;
+  height: 14px;
+  border: 2px solid var(--butter);
+  border-radius: 3px;
+  background: linear-gradient(var(--butter),var(--butter)) center/100% 8px no-repeat,
+    repeating-linear-gradient(to right,var(--butter) 0 2px,transparent 2px 6px);
 }
 #showtime footer {
   position: relative;
   display: block;
   width: 100%;
   margin: 0;
-  padding: 12px;
+  padding: 10px;
   color: var(--teal);
   font-size: 13px;
   font-weight: 700;
@@ -61,16 +75,22 @@
   display: grid;
   grid-template-columns: minmax(0,1fr);
   gap: 12px;
-  padding: clamp(16px,5vw,28px);
+  padding: 22px clamp(14px,4.7vw,24px);
 }
 #showtime small {
   justify-self: center;
-  border-radius: 4px;
-  background: var(--teal);
-  color: #fff;
-  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--teal);
   font-size: 14px;
   font-weight: 800;
+}
+#showtime small::before, #showtime small::after {
+  content: '';
+  width: 22px;
+  height: 4px;
+  border-block: 1px solid var(--teal);
 }
 #showtime h2, #showtime #voteWinner {
   margin: 0;
@@ -78,12 +98,44 @@
   letter-spacing: -.04em;
   outline: none;
 }
-#showtime #voteWinner { color: var(--red) }
 #showtime p { margin: 0; color: #43535a; font-size: 15px }
 #showtime :is(#voteChoices,#tieChoices,#showPlan) {
   display: grid;
   grid-template-columns: minmax(0,1fr);
-  gap: 10px;
+  gap: 12px;
+}
+#showtime #votePrivacy {
+  padding: 9px 8px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+#showtime :is(#voteChoices,#tieChoices) button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 44px minmax(0,1fr) 34px;
+  padding: 0;
+  min-height: 56px;
+  text-align: left;
+  background: #fffdf7;
+  box-shadow: 0 3px #cfb882;
+  overflow: hidden;
+}
+#showtime :is(#voteChoices,#tieChoices) button::before {
+  content: '';
+  align-self: stretch;
+  margin-right: 12px;
+  border-right: 2px dashed #865b23;
+  background: radial-gradient(circle,var(--ink) 0 4px,transparent 5px) center/16px 16px no-repeat,var(--butter);
+}
+#showtime :is(#voteChoices,#tieChoices) button::after {
+  content: '';
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  border-top: 3px solid var(--teal);
+  border-right: 3px solid var(--teal);
+  transform: rotate(45deg);
 }
 #showtime button, #showtime input, #showtime textarea {
   width: 100%;
@@ -94,49 +146,136 @@
   border-radius: 12px;
   background: white;
   color: var(--ink);
+  font-family: inherit;
   font-size: 16px;
   line-height: 1.4;
 }
 #showtime button {
   background: var(--butter);
   font-weight: 800;
-  font-size: 18px;
+  font-size: clamp(16px,4.7vw,18px);
   box-shadow: 0 3px var(--ink);
   white-space: normal;
   overflow-wrap: anywhere;
 }
 #showtime :is(#closeVote,#saveCalendar) { background: var(--red); color: #fff }
+#showtime #returnToHall {
+  color: white;
+  background: var(--teal);
+  border-color: var(--teal);
+  box-shadow: 0 3px #163936;
+}
+#showtime #returnToHall::after {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 9px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(45deg) translateY(-1px);
+}
 #showtime #showtimeClose {
-  width: 44px;
-  min-height: 44px;
+  width: 48px;
+  min-height: 48px;
   padding: 0;
   color: white;
   background: none;
   box-shadow: none;
   font-size: 26px;
 }
-#showtime button:disabled { opacity: .55; cursor: default }
+#showtime button:disabled { color: #53575b; background: #e7e4d8; cursor: default }
 #showtime button:active { transform: translateY(2px); box-shadow: none }
 #showtime :is(button,input,textarea):focus-visible { outline: 3px solid #127bad; outline-offset: 2px }
+#showtime #winnerTicket {
+  position: relative;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fffdf6;
+  box-shadow: 0 3px #cfb882;
+}
+#showtime #voteWinner {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(30px,8.7vw,38px);
+  padding: 17px 14px 10px;
+  border-radius: 10px 10px 0 0;
+  background: radial-gradient(circle,#743c1926 0 .7px,transparent .9px) center/5px 5px,var(--butter);
+}
+#showtime #voteWinner::after {
+  content: '';
+  display: block;
+  margin: 5px auto 0;
+  width: 72px;
+  height: 8px;
+  background: repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 7px,var(--ink) 7px 10px,transparent 10px 12px);
+}
 #showtime #voteCounts {
+  position: relative;
   display: grid;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
-  padding: 10px 16px;
+  padding: 12px 16px;
   background: #f6ecd3;
   border-radius: 10px;
 }
+#showtime #winnerTicket #voteCounts {
+  background: transparent;
+  border-radius: 0;
+  border-top: 2px dashed #8e6f42;
+}
+#showtime #winnerTicket #voteCounts::before, #showtime #winnerTicket #voteCounts::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 9px;
+  height: 16px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+#showtime #winnerTicket #voteCounts::before { left: -2px }
+#showtime #winnerTicket #voteCounts::after { right: -2px; transform: rotate(180deg) }
 #showtime #voteCounts li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 28% minmax(2.1em,auto);
+  align-items: center;
+  gap: 10px;
   text-align: left;
   font-size: 15px;
 }
-#showtime #voteCounts b { color: var(--teal); flex-shrink: 0 }
+#showtime #voteCounts b { text-align: right; font-variant-numeric: tabular-nums }
+#showtime #voteCounts .picked { color: var(--red); font-weight: 850 }
+#showtime #voteCounts progress {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 5px;
+  background: #e2dac6;
+  overflow: hidden;
+  color: var(--teal);
+}
+#showtime #voteCounts .picked progress { color: var(--red) }
+#showtime progress::-webkit-progress-bar { background: transparent }
+#showtime progress::-webkit-progress-value { background: currentColor; border-radius: 5px }
+#showtime progress::-moz-progress-bar { background: currentColor; border-radius: 5px }
+#showtime #savedChoice { font-size: 14px; color: var(--teal); font-weight: 700; text-wrap: balance }
+#showtime #showPlan { gap: 9px }
 #showtime label { text-align: left; font-size: 15px; font-weight: 800 }
+#showtime #showWhen { max-width: 100%; background: #fff; color-scheme: light }
+#showtime #showWhen::-webkit-date-and-time-value { text-align: left; min-width: 0 }
 #showtime #planStatus { font-size: 14px }
 #showtime [aria-invalid=true] { border-color: var(--red) }
+@media (max-width: 350px), (max-height: 700px) {
+  #showtime #voteBody { gap: 9px; padding: 14px 12px 16px }
+  #showtime #voteCounts { gap: 3px; padding: 9px 13px }
+  #showtime #voteCounts li { gap: 6px; font-size: 14px }
+  #showtime #voteWinner { padding: 10px 10px 6px }
+  #showtime #showWhen { padding: 8px 5px }
+}
 @media (hover: hover) {
-  #showtime button:enabled:hover { filter: brightness(1.08) }
+  #showtime button:enabled:hover { filter: brightness(1.04) }
+  #showtime :is(#voteChoices,#tieChoices) button:hover { background: #fff1c3 }
 }

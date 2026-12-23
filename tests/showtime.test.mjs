@@ -82,7 +82,7 @@ function ballot(t){
      else delete globalThis[name]
    })
  }
- const open=()=>openShowtime({...fixture,names:titles,week:'2026-12-20'})
+ const open=options=>openShowtime({...fixture,names:titles,week:'2026-12-20',...options})
  return {find,open,trigger,download,writeText}
 }
 
@@ -92,6 +92,7 @@ test('가림 화면에는 선택이 보이지 않고 동점인 후보만 다시 
  open()
  assert.equal(document.body.children.length,1)
  assert.equal(document.activeElement,find('voteStep'))
+ assert.equal(find('votePrivacy'),undefined)
  find('voteChoices').children[0].onclick()
  for(const id of ['voteChoices','voteCounts','closeVote'])assert.equal(find(id),undefined)
  find('passVote').onclick()
@@ -100,6 +101,8 @@ test('가림 화면에는 선택이 보이지 않고 동점인 후보만 다시 
  assert.deepEqual(find('tieChoices').children.map(el=>el.textContent),['완득이','담보'])
  find('tieChoices').children[1].onclick()
  assert.equal(find('voteWinner').textContent,'담보')
+ assert.equal(find('savedChoice'),undefined)
+ assert.equal(find('returnToHall'),undefined)
  assert.equal(find('saveCalendar').hidden,true)
  navigator.clipboard=null
  await find('copyPlan').onclick()
@@ -138,4 +141,72 @@ test('세 명의 득표를 집계해 최다 득표작의 일정만 복사하고 
  t.mock.method(URL,'createObjectURL',()=>{throw Error('unavailable')})
  find('saveCalendar').onclick()
  assert.match(find('planStatus').textContent,/문구를 복사/)
+})
+
+test('동점 해소 전에는 저장하지 않고 최종 선택의 이름만 한 번 전달한다',t=>{
+ const {find,open}=ballot(t)
+ const message='가족 기록에 <기적>을 저장했어요.'
+ const onWinner=t.mock.fn(()=>message)
+ const onReturn=t.mock.fn(()=>find('showtime'))
+ open({onWinner,onReturn})
+ assert.match(find('votePrivacy').textContent,/최종 선택만 이 기기에 저장.*각자의 표는 남지 않/)
+ find('voteChoices').children[0].onclick()
+ find('passVote').onclick()
+ assert.equal(find('votePrivacy'),undefined)
+ find('voteChoices').children[1].onclick()
+ find('closeVote').onclick()
+ assert.equal(onWinner.mock.callCount(),0)
+ const choices=find('tieChoices').children
+ choices[1].onclick()
+ choices[0].onclick()
+ assert.equal(onWinner.mock.callCount(),1)
+ assert.deepEqual(onWinner.mock.calls[0].arguments,['기적'])
+ assert.equal(find('voteWinner').textContent,'기적')
+ assert.equal(find('savedChoice').textContent,message)
+ assert.equal(find('savedChoice').children.length,0)
+ assert.equal(onReturn.mock.callCount(),0)
+ find('returnToHall').onclick()
+ assert.equal(onReturn.mock.callCount(),1)
+ assert.equal(onReturn.mock.calls[0].result,undefined)
+ assert.equal(find('showtime'),undefined)
+})
+
+test('보드게임 결과 저장 실패 후에도 약속을 복사하고 일정을 저장할 수 있다',async t=>{
+ const {find,open,trigger,download,writeText}=ballot(t)
+ t.mock.timers.enable({apis:['setTimeout']})
+ const onWinner=t.mock.fn(()=>{throw Error('private storage details')})
+ const onReturn=t.mock.fn()
+ open({names:['스팟 잇!','할리갈리'],theme:'play',onWinner,onReturn})
+ find('voteChoices').children[0].onclick()
+ find('passVote').onclick()
+ find('voteChoices').children[0].onclick()
+ const done=find('closeVote')
+ done.onclick()
+ done.onclick()
+ assert.deepEqual(onWinner.mock.calls.map(c=>c.arguments),[['스팟 잇!']])
+ assert.match(find('savedChoice').textContent,/저장하지 못했어요/)
+ assert.doesNotMatch(find('savedChoice').textContent,/private/)
+ const input=find('showWhen')
+ input.value='2099-01-01T01:23'
+ input.oninput()
+ await find('copyPlan').onclick()
+ assert.match(writeText.mock.calls[0].arguments[0],/보드게임 모임 〈스팟 잇!〉/)
+ find('saveCalendar').onclick()
+ assert.equal(download.mock.callCount(),1)
+ t.mock.timers.tick(30000)
+ find('showtimeClose').onclick()
+ assert.equal(document.activeElement,trigger)
+ assert.equal(onReturn.mock.callCount(),0)
+})
+
+test('결과 저장을 확인하지 못하거나 가족 기록 열기에 실패해도 원래 초점으로 돌아간다',t=>{
+ const {find,open,trigger}=ballot(t)
+ open({onWinner:()=>undefined,onReturn:()=>{throw Error('blocked')}})
+ find('voteChoices').children[2].onclick()
+ find('passVote').onclick()
+ find('voteChoices').children[2].onclick()
+ find('closeVote').onclick()
+ assert.match(find('savedChoice').textContent,/확인할 수 없어요/)
+ find('returnToHall').onclick()
+ assert.equal(document.activeElement,trigger)
 })

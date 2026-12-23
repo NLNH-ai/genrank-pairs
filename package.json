@@ -10,6 +10,8 @@
     "dev": "node scripts/build.mjs --offline && node scripts/serve.mjs showcase/offline",
     "offline": "node scripts/build.mjs --offline",
     "build": "node --env-file-if-exists=.env.local scripts/build.mjs",
+    "weekly:check": "node --env-file=.env.local scripts/weekly.mjs",
+    "weekly:publish": "node --env-file=.env.local scripts/weekly.mjs --publish",
     "live": "node --env-file-if-exists=.env.local scripts/build.mjs --live",
     "verify:live": "node --env-file=.env.local tests/live.mjs",
     "start": "npm run dev",

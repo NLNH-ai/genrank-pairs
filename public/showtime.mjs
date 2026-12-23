@@ -71,8 +71,22 @@ function appointment(details){
  return box
 }
 
-export function openShowtime({names,theme,week,url}){
+function saveChoice(onWinner,name){
+ let message
+ try{
+   message=onWinner(name)
+ }catch{
+   message='이 기기에 저장하지 못했어요. 약속 문구는 복사할 수 있어요.'
+ }
+ const note=element('p',typeof message==='string'&&message.trim()?message:'저장 여부를 확인할 수 없어요.','savedChoice')
+ note.setAttribute('role','status')
+ return note
+}
+
+export function openShowtime({names,theme,week,url,onWinner,onReturn}){
  if(document.getElementById('showtime')||!validLineup(names)||!['film','play'].includes(theme))return
+ const savesChoice=typeof onWinner==='function'
+ let finished=false,returnToHall=false
  const previous=document.activeElement
  const dialog=element('dialog','','showtime')
  dialog.setAttribute('aria-labelledby','voteStep')
@@ -85,6 +99,9 @@ export function openShowtime({names,theme,week,url}){
  dialog.append(head,main,foot)
  dialog.onclose=()=>{
    dialog.remove()
+   if(returnToHall){
+     try{return onReturn()}catch{ /* Restore the original focus if navigation fails. */ }
+   }
    previous?.focus({preventScroll:true})
  }
  document.body.append(dialog)
@@ -105,12 +122,14 @@ export function openShowtime({names,theme,week,url}){
    return list
  }
  function vote(){
+   const privacy=savesChoice&&!total()?
+     [element('p','최종 선택만 이 기기에 저장해요. 각자의 표는 남지 않아요.','votePrivacy')]:[]
    step((total()+1)+'번째 차례',theme==='film'?'같이 볼 영화는?':'같이 할 게임은?',
      element('p','하나를 누르면 선택이 가려져요.'),
      choices('voteChoices',names,(_,i)=>{
        counts[i]++
        pass()
-     }))
+     }),...privacy)
  }
  function pass(){
    const next=button('다음 사람 투표하기','passVote',vote)
@@ -119,11 +138,16 @@ export function openShowtime({names,theme,week,url}){
      element('p','다음 사람에게 휴대폰을 건네주세요.'),next,
      total()>=2?done:element('p','두 명부터 결과를 볼 수 있어요.'))
  }
- function scores(){
+ function scores(winner){
    const list=element('ul','','voteCounts')
    names.forEach((name,i)=>{
      const item=element('li')
-     item.append(element('span',name),element('b',counts[i]+'표'))
+     if(winner===name)item.className='picked'
+     const bar=element('progress')
+     bar.max=total()
+     bar.value=counts[i]
+     bar.setAttribute('aria-hidden','true')
+     item.append(element('span',name),bar,element('b',counts[i]+'표'))
      list.append(item)
    })
    return list
@@ -136,8 +160,18 @@ export function openShowtime({names,theme,week,url}){
      choices('tieChoices',top,name=>result(name,true)))
  }
  function result(name,tied=false){
-   step(total()+'명 투표 · '+(tied?'동점 후 함께 결정':'최다 득표'),'우리의 선택',
-     element('strong',name,'voteWinner'),scores(),appointment({name,theme,url}))
+   if(finished)return
+   finished=true
+   const ticket=element('div','','winnerTicket')
+   ticket.append(element('strong',name,'voteWinner'),scores(name))
+   const content=[ticket]
+   if(savesChoice)content.push(saveChoice(onWinner,name))
+   content.push(appointment({name,theme,url}))
+   if(typeof onReturn==='function')content.push(button('가족 기록 보기','returnToHall',()=>{
+     returnToHall=true
+     dialog.close()
+   }))
+   step(total()+'명 투표 · '+(tied?'동점 후 함께 결정':'최다 득표'),'우리의 선택',...content)
  }
  vote()
 }

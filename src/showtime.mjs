@@ -47,6 +47,14 @@ function calendar(summary,start,now,url){
  return [...lines,'END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'
 }
 
+export function reminder(week,url,now=Date.now()){
+ const link=safeLink(url)
+ if(!link||!/^\d{4}-\d\d-\d\d$/.test(week))return null
+ const start=Date.parse(week+'T19:30:00+09:00')+3*86400000
+ if(!Number.isFinite(start)||start<=now)return null
+ return calendar('빈자리 극장 · 우리 가족 영화의 새 추천 확인',start,now,link)
+}
+
 export function showtimePlan({theme,name,when='',url},now=Date.now()){
  if(!validName(name)||!['film','play'].includes(theme)||!Number.isFinite(now)||Math.abs(now)>8.64e15)return null
  const link=safeLink(url)
