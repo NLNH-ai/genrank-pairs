@@ -5,10 +5,12 @@ import {once} from 'node:events'
 import {mkdir,readFile} from 'node:fs/promises'
 import {serve} from './serve.mjs'
 import {createStudio,encode} from './demo-studio.mjs'
+import {consensus} from '../src/consensus.mjs'
 
 const practice=process.argv.includes('--practice')
 const letters=process.argv.includes('--letters')
 const theater=process.argv.includes('--theater')
+const replay=process.argv.includes('--replay')
 const dir=practice?'preview':process.argv.includes('--live')?'live':'dist'
 const server=serve(dir,0)
 await once(server,'listening')
@@ -30,16 +32,23 @@ async function walkthrough(){
  const errors=[]
  page.on('pageerror',error=>errors.push(error.message))
  if(letters||theater)await page.clock.install({time:new Date('2026-12-23T19:00:00+09:00')})
- const home=letters?base+'/film-card-0.html':base
+ const mode=letters?'letters':theater||replay?'matinee':'blind'
+ const home=base+(letters?'/film-card-0.html':mode==='matinee'?'/theater.html':'/')
  await page.goto(home)
  const {week}=await (await page.request.get(base+'/measurement.txt')).json()
- const studio=await createStudio(browser,base,week,!letters)
+ const studio=await createStudio(browser,base,week,mode)
  // A cut is an unmodified mobile screen followed by the actual control activation.
- async function record(chapter,seconds,title,caption,action=null,name){
+ async function record(chapter,seconds,title,caption,action=null,name,reel){
    const control=typeof action==='string'?page.locator(action):action
    if(control)await control.waitFor({state:'visible'})
    await page.evaluate(()=>document.fonts.ready)
-   if(control)await control.evaluate(el=>el.scrollIntoView({block:'nearest',behavior:'instant'}))
+   if(control)await control.evaluate(el=>{
+     el.scrollIntoView({block:'nearest',behavior:'instant'})
+     const box=el.getBoundingClientRect()
+     // Avoid pointing at a sticky footer that covers a scrolled control.
+     if(!el.contains(document.elementFromPoint(box.x+box.width*.78,box.y+box.height*.6)))
+       el.scrollIntoView({block:'center',behavior:'instant'})
+   })
    const box=control&&await control.boundingBox()
    const point=box&&{x:box.x+box.width*.78,y:box.y+box.height*.6}
    if(point)assert.ok(point.x<=390&&point.y<=844&&point.x>=0&&point.y>=0,title)
@@ -47,19 +56,111 @@ async function walkthrough(){
    const shot=await page.screenshot({animations:'disabled',caret:'hide'})
    console.log((studio.times.reduce((a,b)=>a+b,0)/25).toFixed(2),title.replace('\n',' '))
    const measured=letters?week:JSON.parse(await page.textContent('#show')).week
-   await studio.capture(shot,chapter,title,caption,seconds,{point,name,measured})
+   await studio.capture(shot,chapter,title,caption,seconds,{point,name,measured,reel})
    if(control)await control.click()
+ }
+ async function focus(selector,block='center'){
+   const part=page.locator(selector)
+   await part.waitFor({state:'visible'})
+   await page.evaluate(()=>document.fonts.ready)
+   await part.evaluate((el,block)=>el.scrollIntoView({block,behavior:'instant'}),block)
+   return part.innerText()
  }
  if(letters)await movieNight(page,record,studio,home)
  else if(theater)await emptySeats(page,record,week)
- else await familyReplay(page,record,week)
+ else if(replay)await familyReplay(page,record,week,focus)
+ else await blindVote(page,record,week,focus)
  assert.deepEqual(errors,[])
  return studio
 }
 
+// The taps are illustrative. Verify the published answer sets independently
+// before showing the strip alongside the phone, never inside the game.
+async function blindVote(page,record,week,focus){
+ const {level,prior,analysis,week:measured}=JSON.parse(await page.textContent('#show'))
+ assert.equal(week,'2026-12-20','영화 추천 실측과 시연 자막의 주차를 확인하세요.')
+ assert.equal(measured,week)
+ const votes=[['극한직업','담보'],['국제시장','담보']]
+ const result=consensus(level.items,votes,prior)
+ const kinds=result.seats.map(s=>s.kind)
+ assert.deepEqual(kinds,['miss','split','miss','split','together','together'])
+ assert.ok(result.seats.every(s=>s.kind!=='miss'||s.names.length===0))
+ assert.deepEqual(result.joint.map(t=>[t.name,t.rank,t.count]),[['담보',4,2]])
+ assert.equal(result.top.length,3)
+ assert.ok(result.top.every(t=>t.count===3&&t.votes<2))
+ const last=result.history.find(row=>row.week==='2026-12-13')
+ assert.equal(last?.reachable,3)
+ assert.equal(last.together,1)
+ assert.equal(level.items.length,8)
+ assert.equal(analysis.pairs,210)
+ assert.equal(analysis.hit,210)
+ assert.equal(analysis.without[5],190)
+
+ const film=name=>page.locator('#choices button[data-film="'+name+'"]')
+ let chapter='휴대폰 한 대로 가족 투표'
+ const cut=(...args)=>record(chapter,...args)
+ await film(votes[0][0]).waitFor()
+ await cut(4,'둘 다 고른 영화,\nAI도 골랐을까?','가족 영화를 추천한 답변 여섯 개.\n일단 순위를 가리고 투표해요.',null,'blind-start')
+ await cut(2,'첫 사람은 극한직업','보고 싶은 영화를 고릅니다.',film(votes[0][0]))
+ await cut(1.8,'담보도 좋아요','한 편 더 골라요.',film(votes[0][1]))
+ await cut(2,'첫 표를 봉인해요','극한직업과 담보를 골랐어요.','#seal','blind-ballot')
+ await cut(2.4,'다음 사람 차례','고른 제목을 가리고 폰을 건네요.','#pass','blind-pass')
+ await cut(2,'이번엔 국제시장','첫 번째 사람과 다른 선택이에요.',film(votes[1][0]))
+ await cut(1.8,'그리고 담보','두 번째 영화는 같네요.',film(votes[1][1]))
+ await cut(2,'두 번째 표도 봉인','각자 두 편씩 골랐어요.','#seal')
+ await cut(3.2,'둘의 취향을 담은\n답변은 몇 개일까?','추천 목록과 두 표를 겹쳐 볼게요.','#reveal')
+
+ chapter='AI 답변 여섯 개 열어 보기'
+ await focus('#result','start')
+ await cut(4.4,'여섯 중 네 개','각자 고른 영화가 한 편씩은\n들어 있는 답변이 네 개예요.',null,'blind-result',{kinds})
+ await cut(3.4,'그럼 같이 볼 수도\n있을까요?','2번 답변부터 열어 봐요.','#answer2',null,{kinds})
+ const split=await focus('#explain')
+ assert.match(split,/극한직업/)
+ assert.match(split,/국제시장/)
+ await cut(4.8,'2번은 각자 한 편','극한직업은 첫 사람만, 국제시장은\n둘째만 골랐어요. 5번은 어떨까요?','#answer5','blind-split',{kinds,active:2})
+ assert.match(await focus('#explain'),/담보/)
+ await cut(5.2,'5번과 6번뿐','두 사람이 함께 고른 담보가 나온 건\n네 답변 중 딱 두 개예요.',null,'blind-together',{kinds,active:5})
+
+ chapter='가족 표와 추천 순위'
+ await cut(4.6,'공동 1위 세 편엔\n담보가 없어요','세 번씩 나온 영화 중엔 둘 다\n고른 작품이 없어요. 담보는 두 번\n나와서 공동 4위예요.','#comparison')
+ await focus('#historyTable')
+ await cut(4.4,'지난주엔 딱 한 번','지난주 답변도 같은 표로 볼게요.\n둘의 취향을 담은 세 답변 중\n담보가 있는 건 하나예요.',null,'blind-history')
+
+ chapter='실제 답변으로 모든 조합 실험'
+ await cut(3.8,'공통작이 하나도\n없다면?','여덟 편 중 두 편씩, 겹치지 않게\n고른 모든 경우를 계산해요.','#proof summary')
+ await focus('#proof','start')
+ const exclude=page.locator('#exclude button')
+ assert.equal(await exclude.count(),6)
+ await cut(4.8,'210쌍 전부!','각자 원하는 영화가 한 답변에\n함께 나왔어요. 둘 다 고른 영화는\n한 편도 없는데 말이죠.',exclude.last(),'blind-audit')
+ assert.match((await focus('#counter')).replace(/\s/g,''),/190\/210/)
+ await cut(4.2,'6번을 빼면 190쌍','답변 하나로 20쌍이 달라져요.\n이 숫자는 여덟 편으로 만든\n투표 조합의 수예요.',null,'blind-without')
+ await cut(2.4,'후보가 더 많다면?','한 번만 나온 영화도 넣어 봐요.','#broaden')
+ assert.equal(analysis.full.hit,88292)
+ assert.match(await focus('#boundary'),/71\.9%/)
+ await cut(5.6,'100%에서 71.9%로','답변 여섯 개는 그대로예요.\n후보를 33편으로 늘리자 두 사람의\n취향이 같이 나오는 비율이 줄었어요.',null,'blind-pool')
+
+ chapter='한 편만 같이'
+ await cut(3.6,'우리 집 1위는 담보','두 표를 받은 한 편을\n가족 기록에 남겨요.','#chooseMovie')
+ const receipt=await focus('#receipt')
+ assert.match(receipt,/담보/)
+ assert.doesNotMatch(receipt,/저장하지 못|저장 실패/)
+ const download=page.waitForEvent('download',{timeout:30000})
+ await cut(4,'토요일 저녁 7시 반','영화 제목과 약속 시간이 담긴\n달력 파일을 받아요.','#calendar','blind-saved')
+ const file=await download
+ assert.match(file.suggestedFilename(),/\.ics$/i)
+ const calendar=await readFile(await file.path(),'utf8')
+ assert.match(calendar,/SUMMARY:.*담보/)
+ assert.match(calendar,/DTSTART:\d{8}T103000Z/)
+ await cut(3.2,'다음 주엔 어떨까?','이 브라우저에 남긴 한 편을\n가족 기록에서 다시 열어요.','#records')
+ await page.waitForURL(url=>url.pathname==='/theater.html'&&url.hash==='#familyShelf')
+ await page.reload()
+ assert.match(await focus('#familyShelf'),/담보/)
+ await cut(4.4,'다시 열어도 담보','다음 주 추천과 비교할 수 있어요.\nnlnh-ai.github.io/genrank-pairs/')
+}
+
 // Revisit by opening the published archive, never by changing the visitor's
 // clock, injecting storage, or standing in for an unreleased weekly feed.
-async function familyReplay(page,record,week){
+async function familyReplay(page,record,week,focus){
  assert.equal(week,'2026-12-20','실측 시연의 날짜와 자막을 갱신하세요.')
  const film=name=>page.locator('#bill button[data-name="'+name+'"]')
  const vote=name=>page.locator('#voteChoices').getByRole('button',{name,exact:true})
@@ -69,12 +170,6 @@ async function familyReplay(page,record,week){
  const watched=page.locator('#watched[aria-pressed=true]')
  let chapter='두 주의 실측 자료 다시 보기'
  const cut=(...args)=>record(chapter,...args)
- async function focus(selector,block='center'){
-   const part=page.locator(selector)
-   await part.waitFor({state:'visible'})
-   await page.evaluate(()=>document.fonts.ready)
-   await part.evaluate((el,block)=>el.scrollIntoView({block,behavior:'instant'}),block)
- }
  async function selected(expected){
    const names=await page.locator('#bill button[aria-pressed=true]').evaluateAll(list=>list.map(el=>el.dataset.name))
    assert.deepEqual(names.sort(),[...expected].sort())
@@ -87,7 +182,7 @@ async function familyReplay(page,record,week){
  }
  async function shelf(name){
    await page.locator('#showtime').waitFor({state:'hidden'})
-   await page.waitForURL(url=>['/','/index.html'].includes(url.pathname))
+   await page.waitForURL(url=>url.pathname==='/theater.html')
    await page.locator('#familyShelf').filter({hasText:name}).waitFor()
    await focus('#familyShelf')
  }
@@ -161,7 +256,7 @@ async function familyReplay(page,record,week){
    await cut(3.6,'다음 수요일에\n다시 만나요','가족 기록으로 돌아오는 주소가\n담긴 일정 파일을 받아요.','#remind')
    const ics=await readFile(await (await downloading).path(),'utf8')
    assert.match(ics,/DTSTART:20261230T103000Z/)
-   assert.match(ics,/index.html#familyShelf/)
+   assert.match(ics,/theater\.html#familyShelf/)
  }
  await cut(2.8,'본 영화 표시','시연용으로 관람 표시를 남겨요.','#watched')
  await watched.waitFor()

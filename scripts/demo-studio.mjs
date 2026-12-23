@@ -2,11 +2,12 @@ import {copyFile,mkdir,writeFile} from 'node:fs/promises'
 import {spawnSync} from 'node:child_process'
 import sharp from 'sharp'
 import {mascot} from './art.mjs'
+import {duo} from './duo.mjs'
 
 // The game and the captions are rendered on separate pages. Never paint into the game.
 const size={width:1440,height:1080}
 const output='showcase/walkthrough'
-const studio=`<!doctype html><html lang="ko"><meta charset="utf-8">
+const studio=mode=>`<!doctype html><html lang="ko"><meta charset="utf-8">
 <link rel="stylesheet" href="/type/400.css">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -41,9 +42,30 @@ img{width:460px;height:auto;border-radius:24px;outline:9px solid #102f32;box-sha
 .matinee figure:after{content:"";position:absolute;inset:0 22px;
  border-block:20px dotted #ffd56b;pointer-events:none}
 .matinee img{outline-color:#182838;box-shadow:11px 15px 0 #18283847;border-radius:14px}
+.blind{background:#2b193f;color:#fff7e5}
+.blind main{left:76px;width:663px}
+.blind header{font-size:39px;color:#ffcf55;gap:16px}
+.blind header .duo{width:132px}
+.blind header span{color:#fff7e5;border-left:2px solid #a993b9;padding-left:18px}
+.blind h1{font-size:73px;line-height:1.17}
+.blind p{color:#fff7e5}
+.blind b{background:#ffcf55;color:#2b193f;font-weight:700}
+.blind footer{color:#75e2c2;border-color:#866d9b;font-size:22px;width:100%}
+.blind figure{background:#c02e50}
+.blind figure:before{inset:0 18px;width:auto;background:
+ repeating-linear-gradient(#fff7e5 0 22px,transparent 22px 46px) left center/16px 100% no-repeat,
+ repeating-linear-gradient(#fff7e5 0 22px,transparent 22px 46px) right center/16px 100% no-repeat}
+.blind img{outline-color:#2b193f;box-shadow:10px 12px 0 #2b193f66}
+.blind aside:not(:empty){display:flex;gap:10px;margin-top:42px}
+.blind aside i{width:96px;text-align:center;border-radius:12px;background:#503861;
+ color:#fff7e5;font-size:22px;line-height:1.4;padding:9px 0 10px;font-style:normal}
+.blind aside strong{display:block;font-size:29px}
+.blind aside .split{background:#ffcf55;color:#2b193f}
+.blind aside .together{background:#75e2c2;color:#2b193f}
+.blind aside .active{outline:4px solid #fff7e5;outline-offset:3px;transform:translateY(-10px)}
 </style><body><main>
-<header>${mascot(2)} 짝꿍문구</header>
-<section><b></b><h1></h1><p></p></section><footer></footer>
+<header>${mode==='blind'?duo:mascot(2)} 짝꿍문구</header>
+<section><b></b><h1></h1><p></p><aside></aside></section><footer></footer>
 </main><figure><img></figure></body></html>`
 
 // Each tap expands over an actual control's coordinates, just before the cut.
@@ -56,30 +78,41 @@ function tap(x,y,step){
  <circle r="8" fill="#bc3b30" stroke="#fff9e8" stroke-width="3"/></g></svg>`)
 }
 
-export async function createStudio(browser,base,week,matinee=false){
+export async function createStudio(browser,base,week,mode='letters'){
  const sheet=await browser.newPage({viewport:size})
  await sheet.goto(base)
- await sheet.setContent(studio)
- if(matinee)await sheet.evaluate(()=>{
-   document.body.className='matinee'
+ await sheet.setContent(studio(mode))
+ if(mode!=='letters')await sheet.evaluate(mode=>{
+   document.body.className=mode
    const name=document.createElement('span')
-   name.textContent='빈자리 극장'
+   name.textContent=mode==='blind'?'한 편만 같이':'빈자리 극장'
    document.querySelector('header').append(name)
- })
+ },mode)
  const times=[],images=[]
  await mkdir(output,{recursive:true})
 
- async function capture(input,scene,title,caption,seconds,{name,point,poster=false,measured=week}={}){
+ async function capture(input,scene,title,caption,seconds,{name,point,poster=false,measured=week,reel}={}){
    if(name){
      await writeFile(output+'/'+name+'.png',input)
      images.push(name+'.png')
    }
-   const box=await sheet.evaluate(async({scene,title,caption,source,url,poster})=>{
+   const source=(mode==='blind'?'시연용 투표  ·  ':'')+'GenRank.com API  ·  '+measured+' 시작 주 실측'
+   const box=await sheet.evaluate(async({scene,title,caption,source,url,poster,reel})=>{
      const el=sel=>document.querySelector(sel)
      el('b').textContent=scene
      el('h1').textContent=title
      el('p').textContent=caption
      el('footer').textContent=source
+     const strip=el('aside')
+     strip.replaceChildren()
+     if(reel)reel.kinds.forEach((kind,i)=>{
+       const cell=document.createElement('i')
+       cell.className=kind+(reel.active===i+1?' active':'')
+       const label=document.createElement('strong')
+       label.textContent={together:'같이',split:'각자',miss:'없음'}[kind]
+       cell.append((i+1)+'번',label)
+       strip.append(cell)
+     })
      const img=el('img')
      img.classList.toggle('poster',poster)
      img.src=url
@@ -90,7 +123,7 @@ export async function createStudio(browser,base,week,matinee=false){
      const screen=img.getBoundingClientRect()
      if(screen.top<0||screen.bottom>innerHeight||screen.right>innerWidth)throw Error('화면 크기 초과 '+title)
      return screen.toJSON()
-   },{scene,title,caption,source:'GenRank.com API  ·  '+measured+' 시작 주 실측',url:'data:image/png;base64,'+input.toString('base64'),poster})
+   },{scene,title,caption,source,reel,url:'data:image/png;base64,'+input.toString('base64'),poster})
    // Keep the concat input consistently RGBA. Switching RGB/RGBA resets ffmpeg's
    // fps filter and silently discards the held frames before each tap.
    const frame=await sharp(await sheet.screenshot()).ensureAlpha().png({compressionLevel:1}).toBuffer()
