@@ -350,7 +350,7 @@
       if (words) {
         const path = document.createElement("p");
         path.className = "path";
-        path.textContent = "\uC608\uC2DC \uD78C\uD2B8\uB85C \uC774\uC740 \uC138 \uD3B8 \xB7 " + cards[frames[0]].name + words.map((word, i) => " \u2192 \u2018" + word + "\u2019\uB85C " + cards[frames[i + 1]].name).join("");
+        path.textContent = "\uC608\uC2DC \uD78C\uD2B8\uB85C \uC774\uC740 \uC138 \uD3B8 \xB7 " + cards[frames[0]].name + words.map((word, i) => " \u2192 \u2018" + word + "\u2019 \u2192 " + cards[frames[i + 1]].name).join("");
         $("how").after(path);
       }
       for (const i of frames) {
