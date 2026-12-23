@@ -10,7 +10,7 @@ export function nextWeek(week){
 
 function valid(record){
  return ids.includes(record?.id)&&validWeek(record.week)&&validTitle(record.name)&&
-   validCount(record.count)&&typeof record.watched==='boolean'&&Array.isArray(record.names)&&
+   (validCount(record.count)||record.count===0&&record.names?.length===1)&&typeof record.watched==='boolean'&&Array.isArray(record.names)&&
    (record.names.length===(record.id==='family'?3:2)||record.names.length===1)&&
    record.names.includes(record.name)&&record.names.every(validTitle)&&new Set(record.names).size===record.names.length
 }

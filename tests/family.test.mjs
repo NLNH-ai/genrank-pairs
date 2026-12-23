@@ -19,6 +19,14 @@ function mock(){
  return {getItem:()=>raw,setItem:(k,v)=>{raw=v},removeItem:()=>{raw=null}}
 }
 
+test('직접 입력한 한 편이 이번 주에 없었어도 다음 주와 비교한다',()=>{
+ const store=mock(),saved=collection(()=>store)
+ const pick={...sample,name:'우리 집 영화',names:['우리 집 영화'],count:0}
+ assert.equal(saved.save(pick),true)
+ assert.equal(follow(saved.read()[0],feed(row({'우리 집 영화':2}))).after,2)
+ assert.equal(saved.save({...sample,count:0}),false)
+})
+
 test('영화와 조합만 보관하고 중복과 낡은 기록을 정리한다',()=>{
  const store=mock(),lib=collection(()=>store)
  assert.equal(lib.save({...sample,phone:'excluded',votes:[1],when:'excluded'}),true)
