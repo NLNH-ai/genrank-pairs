@@ -407,6 +407,18 @@
       return [{ word, text }];
     });
   }
+  function previewRoute(cards4, index, word) {
+    if (!Array.isArray(cards4) || !Number.isInteger(index) || !cards4[index] || typeof word !== "string") return null;
+    const first = samples(cards4[index], cards4, index).find((s) => s.word === word);
+    if (!first) return null;
+    const next = chooseReply(cards4, index, first.text);
+    const middle = relayCard(cards4[next.index], next.word);
+    for (const sample of samples(middle, cards4, next.index)) {
+      const last = chooseReply(cards4, next.index, sample.text);
+      if (last.index !== index) return { frames: [index, next.index, last.index], words: [word, last.word] };
+    }
+    return null;
+  }
 
   // public/write.mjs
   var $2 = (id) => document.getElementById(id);
@@ -447,6 +459,8 @@
   }
   function showRoute(text) {
     const next = relay.depth < 99 && inspect(current(), text).ok && chooseReply(cards2, active2, text);
+    $2("quickPick").hidden = true;
+    $2("quickPick").removeAttribute("href");
     $2("route").hidden = !next;
     if (!next) return;
     const dest = cards2[next.index];
@@ -455,6 +469,10 @@
     $2("target").textContent = "\uB2E4\uC74C \uCABD\uC9C0  \u2192  " + dest.name;
     $2("proof").replaceChildren();
     if (match) {
+      if (theme2 === "film" && relay.depth === 1 && !focus() && samples(current(), cards2, active2).some((s) => s.text === text) && previewRoute(cards2, active2, next.word)) {
+        $2("quickPick").href = "note.html#" + new URLSearchParams({ pick: active2, word: next.word, w: week });
+        $2("quickPick").hidden = false;
+      }
       const source = document.createElement("a");
       source.href = "https://www.genrank.com/ko-kr/c/" + categories[theme2][1];
       source.target = "_blank";
@@ -496,8 +514,9 @@
       return;
     }
     diary(true);
+    $2("quickPick").hidden = true;
     const next = relay.depth < 99 && chooseReply(cards2, active2, line);
-    $2("notice").textContent = next ? "\uBD09\uC778 \uC644\uB8CC! \uCE5C\uAD6C\uC758 \uB2F5\uC7A5\uC5D0\uC120 \u2018" + next.word + "\u2019\uB3C4 \uAE08\uC9C0\uC608\uC694." : "\uBD09\uC778 \uC644\uB8CC! \uCE5C\uAD6C\uC5D0\uAC8C\uB294 \uD78C\uD2B8\uB9CC \uBCF4\uC5EC\uC694.";
+    $2("notice").textContent = "\uBD09\uC778 \uC644\uB8CC! \uC606\uC5D0 \uC788\uB2E4\uBA74 \uD3F0\uC744 \uAC74\uB124\uC138\uC694.";
     const url = new URL("note.html", location.href);
     const q = new URLSearchParams({ w: week, set: theme2, n: active2, hint: line });
     if (focus()) q.set("mode", "focus");
@@ -509,6 +528,7 @@
     url.hash = q.toString();
     link = url.href;
     $2("hint").blur();
+    $2("passPhone").focus({ preventScroll: true });
     $2("sealActions").scrollIntoView({ block: "nearest" });
   };
   $2("nextStep").onclick = () => $2("todayButton").click();
@@ -529,6 +549,11 @@
   showEdits();
   for (const button2 of document.querySelectorAll(".modes button")) button2.addEventListener("click", () => queueMicrotask(showEdits));
   $2("previewHint").onclick = () => location.assign(link);
+  $2("passPhone").onclick = () => {
+    const folded = new URL(link);
+    folded.hash += "&fold=1";
+    location.replace(folded.href);
+  };
   if (navigator.share) {
     const share = document.createElement("button");
     share.type = "button";
@@ -790,7 +815,7 @@
       $3("focus").setAttribute("aria-pressed", focus2);
       $3("modeLabel").textContent = focus2 ? "\uAD6C\uBCC4" : "\uAE30\uBCF8";
       $3("switchMode").textContent = (focus2 ? "\uAE30\uBCF8" : "\uAD6C\uBCC4") + " \uC870\uD569\uC73C\uB85C \uCABD\uC9C0 \uC4F0\uAE30 \u2191";
-      $3("sourceLine").textContent = "GenRank.com \xB7 " + week2 + " \uC8FC \xB7 \uB2E4\uB978 \uB2F5\uBCC0\uACFC \uACB9\uCE68 " + card.other + " / " + card.otherTotal + " \u2198";
+      $3("sourceLine").textContent = "GenRank.com \xB7 \uACB9\uCE68 " + card.other + "/" + card.otherTotal + "\uAC1C \u2198";
       buttons.forEach((b, i) => {
         const t = card.terms[i];
         b.textContent = t.word + " \xB7 " + t.count + "\uAC74";
