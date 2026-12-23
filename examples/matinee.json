@@ -1,0 +1,382 @@
+{
+  "week": "2026-12-20",
+  "levels": [
+    {
+      "id": "family",
+      "theme": "film",
+      "slug": "film-korean-best-general-6",
+      "title": "가족 영화",
+      "question": "가족이랑 같이 보기 좋은 한국 영화 추천해 줘",
+      "limit": 3,
+      "items": [
+        {
+          "name": "마당을 나온 암탉",
+          "mask": 37,
+          "count": 3
+        },
+        {
+          "name": "극한직업",
+          "mask": 42,
+          "count": 3
+        },
+        {
+          "name": "국제시장",
+          "mask": 42,
+          "count": 3
+        },
+        {
+          "name": "완득이",
+          "mask": 3,
+          "count": 2
+        },
+        {
+          "name": "리틀 포레스트",
+          "mask": 36,
+          "count": 2
+        },
+        {
+          "name": "기적",
+          "mask": 12,
+          "count": 2
+        },
+        {
+          "name": "수상한 그녀",
+          "mask": 40,
+          "count": 2
+        },
+        {
+          "name": "담보",
+          "mask": 48,
+          "count": 2
+        }
+      ],
+      "combos": 56,
+      "full": 3,
+      "perfect": 1,
+      "required": [
+        "담보"
+      ],
+      "expanded": {
+        "names": 33,
+        "combos": 5456,
+        "full": 19,
+        "perfect": 1,
+        "required": [],
+        "withRequired": 3
+      }
+    },
+    {
+      "id": "horror",
+      "theme": "film",
+      "slug": "film-korean-best-general-4",
+      "title": "공포 영화",
+      "question": "무서운 한국 공포 영화 추천해 줘",
+      "limit": 2,
+      "items": [
+        {
+          "name": "곡성",
+          "mask": 31,
+          "count": 5
+        },
+        {
+          "name": "장화, 홍련",
+          "mask": 31,
+          "count": 5
+        },
+        {
+          "name": "곤지암 (2018년 영화)",
+          "mask": 62,
+          "count": 5
+        },
+        {
+          "name": "파묘",
+          "mask": 35,
+          "count": 3
+        },
+        {
+          "name": "검은 사제들",
+          "mask": 35,
+          "count": 3
+        },
+        {
+          "name": "알포인트",
+          "mask": 14,
+          "count": 3
+        },
+        {
+          "name": "기담",
+          "mask": 9,
+          "count": 2
+        },
+        {
+          "name": "불신지옥",
+          "mask": 36,
+          "count": 2
+        }
+      ],
+      "combos": 28,
+      "full": 11,
+      "perfect": 0,
+      "required": [],
+      "expanded": {
+        "names": 18,
+        "combos": 153,
+        "full": 19,
+        "perfect": 8,
+        "required": [],
+        "withRequired": 19
+      }
+    },
+    {
+      "id": "board",
+      "theme": "play",
+      "slug": "board-games-families-kids-ko",
+      "title": "가족 보드게임",
+      "question": "아이와 가족이 함께 즐기기 좋은 보드게임은?",
+      "limit": 3,
+      "items": [
+        {
+          "name": "할리갈리",
+          "mask": 15,
+          "count": 4
+        },
+        {
+          "name": "루미큐브",
+          "mask": 15,
+          "count": 4
+        },
+        {
+          "name": "스팟 잇!",
+          "mask": 25,
+          "count": 3
+        },
+        {
+          "name": "스플렌더",
+          "mask": 7,
+          "count": 3
+        },
+        {
+          "name": "Outfoxed!",
+          "mask": 3,
+          "count": 2
+        },
+        {
+          "name": "꼬치의 달인",
+          "mask": 18,
+          "count": 2
+        },
+        {
+          "name": "루핑루이",
+          "mask": 20,
+          "count": 2
+        },
+        {
+          "name": "다빈치 코드",
+          "mask": 40,
+          "count": 2
+        }
+      ],
+      "combos": 56,
+      "full": 10,
+      "perfect": 1,
+      "required": [
+        "다빈치 코드"
+      ],
+      "expanded": {
+        "names": 31,
+        "combos": 4495,
+        "full": 82,
+        "perfect": 37,
+        "required": [],
+        "withRequired": 22
+      }
+    },
+    {
+      "id": "school",
+      "theme": "play",
+      "slug": "baby-boardgames-best-general",
+      "title": "초등 보드게임",
+      "question": "초등학생이랑 하기 좋은 보드게임 추천해 줘",
+      "limit": 2,
+      "items": [
+        {
+          "name": "할리갈리",
+          "mask": 51,
+          "count": 4
+        },
+        {
+          "name": "우봉고",
+          "mask": 43,
+          "count": 4
+        },
+        {
+          "name": "스팟 잇!",
+          "mask": 13,
+          "count": 3
+        },
+        {
+          "name": "스플렌더",
+          "mask": 11,
+          "count": 3
+        },
+        {
+          "name": "다빈치 코드",
+          "mask": 42,
+          "count": 3
+        },
+        {
+          "name": "꼬치의 달인",
+          "mask": 33,
+          "count": 2
+        },
+        {
+          "name": "루미큐브",
+          "mask": 33,
+          "count": 2
+        }
+      ],
+      "combos": 21,
+      "full": 1,
+      "perfect": 0,
+      "required": [
+        "할리갈리",
+        "스팟 잇!"
+      ],
+      "expanded": {
+        "names": 33,
+        "combos": 528,
+        "full": 1,
+        "perfect": 0,
+        "required": [
+          "할리갈리",
+          "스팟 잇!"
+        ],
+        "withRequired": 1
+      }
+    },
+    {
+      "id": "five",
+      "theme": "play",
+      "slug": "baby-boardgames-best-toddler-boardgames-2",
+      "title": "다섯 살 보드게임",
+      "question": "5세 아이랑 하기 좋은 보드게임 뭐 있어?",
+      "limit": 3,
+      "items": [
+        {
+          "name": "Zingo!",
+          "mask": 14,
+          "count": 3
+        },
+        {
+          "name": "스팟 잇!",
+          "mask": 33,
+          "count": 2
+        },
+        {
+          "name": "코잉스",
+          "mask": 17,
+          "count": 2
+        },
+        {
+          "name": "퍼니 버니",
+          "mask": 6,
+          "count": 2
+        },
+        {
+          "name": "할리갈리 주니어",
+          "mask": 10,
+          "count": 2
+        },
+        {
+          "name": "펭귄 얼음 깨기",
+          "mask": 34,
+          "count": 2
+        }
+      ],
+      "combos": 20,
+      "full": 2,
+      "perfect": 0,
+      "required": [
+        "Zingo!",
+        "코잉스"
+      ],
+      "expanded": {
+        "names": 36,
+        "combos": 7140,
+        "full": 13,
+        "perfect": 11,
+        "required": [
+          "Zingo!"
+        ],
+        "withRequired": 5
+      }
+    },
+    {
+      "id": "brain",
+      "theme": "play",
+      "slug": "baby-boardgames-best-educational-games",
+      "title": "두뇌 보드게임",
+      "question": "아이 두뇌 발달과 창의력에 좋은 보드게임 추천해 줘",
+      "limit": 2,
+      "items": [
+        {
+          "name": "ThinkFun Rush Hour",
+          "mask": 62,
+          "count": 5
+        },
+        {
+          "name": "Blokus",
+          "mask": 39,
+          "count": 4
+        },
+        {
+          "name": "딕싯",
+          "mask": 45,
+          "count": 4
+        },
+        {
+          "name": "우봉고",
+          "mask": 26,
+          "count": 3
+        },
+        {
+          "name": "스팟 잇!",
+          "mask": 3,
+          "count": 2
+        },
+        {
+          "name": "할리갈리",
+          "mask": 33,
+          "count": 2
+        },
+        {
+          "name": "Qwirkle",
+          "mask": 5,
+          "count": 2
+        },
+        {
+          "name": "루미큐브",
+          "mask": 33,
+          "count": 2
+        },
+        {
+          "name": "다빈치 코드",
+          "mask": 18,
+          "count": 2
+        }
+      ],
+      "combos": 36,
+      "full": 9,
+      "perfect": 1,
+      "required": [],
+      "expanded": {
+        "names": 33,
+        "combos": 528,
+        "full": 15,
+        "perfect": 7,
+        "required": [],
+        "withRequired": 15
+      }
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+#showtime {
+  --ink: #182838;
+  --red: #bc3b30;
+  --teal: #236661;
+  --butter: #ffd56b;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(430px, calc(100% - 24px));
+  max-width: none;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: #fff9e8;
+  text-align: center;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 6px var(--ink);
+}
+#showtime::backdrop { background: #0a182fbb }
+#showtime header {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px 5px 20px;
+  color: #fff9e8;
+  background: var(--ink);
+  font-size: 16px;
+}
+#showtime footer {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 700;
+  border-top: 2px dashed #b3a992;
+}
+#showtime footer::before, #showtime footer::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+#showtime footer::before { left: -9px }
+#showtime footer::after { right: -9px }
+#showtime #voteBody {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  padding: clamp(16px,5vw,28px);
+}
+#showtime small {
+  justify-self: center;
+  border-radius: 4px;
+  background: var(--teal);
+  color: #fff;
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 800;
+}
+#showtime h2, #showtime #voteWinner {
+  margin: 0;
+  font: 400 clamp(26px,7vw,34px)/1.15 'Black Han Sans', sans-serif;
+  letter-spacing: -.04em;
+  outline: none;
+}
+#showtime #voteWinner { color: var(--red) }
+#showtime p { margin: 0; color: #43535a; font-size: 15px }
+#showtime :is(#voteChoices,#tieChoices,#showPlan) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+}
+#showtime button, #showtime input, #showtime textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+}
+#showtime button {
+  background: var(--butter);
+  font-weight: 800;
+  font-size: 18px;
+  box-shadow: 0 3px var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#showtime :is(#closeVote,#saveCalendar) { background: var(--red); color: #fff }
+#showtime #showtimeClose {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: white;
+  background: none;
+  box-shadow: none;
+  font-size: 26px;
+}
+#showtime button:disabled { opacity: .55; cursor: default }
+#showtime button:active { transform: translateY(2px); box-shadow: none }
+#showtime :is(button,input,textarea):focus-visible { outline: 3px solid #127bad; outline-offset: 2px }
+#showtime #voteCounts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 16px;
+  background: #f6ecd3;
+  border-radius: 10px;
+}
+#showtime #voteCounts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-size: 15px;
+}
+#showtime #voteCounts b { color: var(--teal); flex-shrink: 0 }
+#showtime label { text-align: left; font-size: 15px; font-weight: 800 }
+#showtime #planStatus { font-size: 14px }
+#showtime [aria-invalid=true] { border-color: var(--red) }
+@media (hover: hover) {
+  #showtime button:enabled:hover { filter: brightness(1.08) }
+}
