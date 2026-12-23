@@ -29,6 +29,18 @@ figure:before{content:"";position:absolute;inset:0 auto 0 -14px;width:28px;
  background:radial-gradient(circle,#102f32 10px,transparent 11px) center/28px 48px}
 img{width:460px;height:auto;border-radius:24px;outline:9px solid #102f32;box-shadow:14px 17px 0 #102f3242}
 .poster{width:590px;border-radius:0;outline:none;box-shadow:none}
+.matinee{background:#182838;color:#fff9e8}
+.matinee header{color:#ffd56b;gap:22px}
+.matinee header span{color:#fff9e8;border-left:2px solid #6aa99d;padding-left:22px}
+.matinee h1{font-size:76px;line-height:1.19;color:#fff9e8}
+.matinee p{color:#c2e2d8}
+.matinee b{font-weight:700;color:#182838;background:#ffd56b}
+.matinee footer{border-color:#6aa99d;color:#c2e2d8}
+.matinee figure{background:#bc3b30}
+.matinee figure:before{background:radial-gradient(circle,#182838 10px,transparent 11px) center/28px 48px}
+.matinee figure:after{content:"";position:absolute;inset:0 22px;
+ border-block:20px dotted #ffd56b;pointer-events:none}
+.matinee img{outline-color:#182838;box-shadow:11px 15px 0 #18283847;border-radius:14px}
 </style><body><main>
 <header>${mascot(2)} 짝꿍문구</header>
 <section><b></b><h1></h1><p></p></section><footer></footer>
@@ -39,15 +51,21 @@ function tap(x,y,step){
  const r=10+step*5
  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1080">
  <g transform="translate(${x} ${y})" opacity="${1-step*.105}">
- <circle r="${r}" stroke="#102f32" stroke-width="9" fill="#b93827" fill-opacity=".33"/>
- <circle r="${r}" stroke="#fffdf3" stroke-width="5" fill="none"/>
- <circle r="8" fill="#b93827" stroke="#fffdf3" stroke-width="3"/></g></svg>`)
+ <circle r="${r}" stroke="#182838" stroke-width="9" fill="#bc3b30" fill-opacity=".33"/>
+ <circle r="${r}" stroke="#fff9e8" stroke-width="5" fill="none"/>
+ <circle r="8" fill="#bc3b30" stroke="#fff9e8" stroke-width="3"/></g></svg>`)
 }
 
-export async function createStudio(browser,base,week){
+export async function createStudio(browser,base,week,matinee=false){
  const sheet=await browser.newPage({viewport:size})
  await sheet.goto(base)
  await sheet.setContent(studio)
+ if(matinee)await sheet.evaluate(()=>{
+   document.body.className='matinee'
+   const name=document.createElement('span')
+   name.textContent='빈자리 극장'
+   document.querySelector('header').append(name)
+ })
  const times=[],images=[]
  await mkdir(output,{recursive:true})
 
@@ -69,7 +87,9 @@ export async function createStudio(browser,base,week){
      await document.fonts.ready
      const stage=el('section').getBoundingClientRect()
      if(el('section').scrollWidth>stage.width||stage.height>635)throw Error('자막 크기 초과 '+title)
-     return img.getBoundingClientRect().toJSON()
+     const screen=img.getBoundingClientRect()
+     if(screen.top<0||screen.bottom>innerHeight||screen.right>innerWidth)throw Error('화면 크기 초과 '+title)
+     return screen.toJSON()
    },{scene,title,caption,source:'GenRank.com  ·  '+week+' 시작 주',url:'data:image/png;base64,'+input.toString('base64'),poster})
    // Keep the concat input consistently RGBA. Switching RGB/RGBA resets ffmpeg's
    // fps filter and silently discards the held frames before each tap.
