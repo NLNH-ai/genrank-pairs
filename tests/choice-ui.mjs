@@ -32,6 +32,7 @@ try{
      await page.click('#quickPick')
      await check('#veto button')
      assert.deepEqual(await page.locator('#veto button').allTextContents(),candidates)
+     assert.ok((await page.innerText('.path')).includes(word==='형사'?'‘범인’ → 살인의 추억':'‘수사’ → 극한직업'))
      assert.equal(await page.isVisible('#souvenir'),false)
      assert.ok(await page.evaluate(()=>Object.keys(localStorage).every(k=>!k.startsWith('reel-'))))
      await page.click('#leavePlan')

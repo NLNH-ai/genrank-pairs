@@ -45,7 +45,7 @@ export function offerPlan({cards,count},theme,frames,words){
      const path=document.createElement('p')
      path.className='path'
      path.textContent='예시 힌트로 이은 세 편 · '+cards[frames[0]].name+
-       words.map((word,i)=>' → ‘'+word+'’로 '+cards[frames[i+1]].name).join('')
+       words.map((word,i)=>' → ‘'+word+'’ → '+cards[frames[i+1]].name).join('')
      $('how').after(path)
    }
    for(const i of frames){
